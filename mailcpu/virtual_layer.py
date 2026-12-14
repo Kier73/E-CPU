@@ -8,12 +8,18 @@ may execute.
 
 from __future__ import annotations
 
+from fractions import Fraction
 import hashlib
 import json
 import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
+
+Q16_SHIFT: int = 16
+Q16_SCALE: int = 1 << Q16_SHIFT
+_Q16_MIN: int = -(1 << 31)
+_Q16_MAX: int = (1 << 31) - 1
 
 from .classifier import HypervisorArbitrationEvent, HypervisorDomain, HypervisorExecutionResult, HypervisorRequest
 from .hypervisor_transport import HypervisorOperationChannel
@@ -29,6 +35,66 @@ _JSON_KINDS = frozenset({"any", "object", "array", "integer", "number", "string"
 _EFFECT_MODES = frozenset({"pure", "idempotent", "transactional"})
 _SUBSTRATES = frozenset({"cpu", "gpu", "fpga", "dpu", "network", "memory", "sensor", "delay-loop"})
 VIRTUAL_LAYER_OPERATOR_OPERATION = "cpu register arithmetic instruction scheduling program execution virtual layer pure operator transformation"
+
+
+def quantize_q16_tie_even(value: int | float | Fraction) -> int:
+    """Quantize a finite scalar to signed int32 Q16.16 using exact round-half-to-even."""
+    if isinstance(value, bool):
+        raise VirtualLayerError("boolean cannot be quantized to Q16.16")
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise VirtualLayerError(f"non-finite float rejected at Q16.16 boundary: {value!r}")
+        frac = Fraction(value)
+    elif isinstance(value, (int, Fraction)):
+        frac = Fraction(value)
+    else:
+        raise VirtualLayerError(f"unsupported Q16.16 boundary type: {type(value).__name__}")
+    scaled = frac * Q16_SCALE
+    num, den = scaled.numerator, scaled.denominator
+    neg = num < 0
+    anum = -num if neg else num
+    q, rem = divmod(anum, den)
+    twice_rem = rem * 2
+    if twice_rem > den or (twice_rem == den and (q & 1) == 1):
+        q += 1
+    out = -q if neg else q
+    if out < _Q16_MIN or out > _Q16_MAX:
+        raise VirtualLayerError(f"Q16.16 value {out} overflows int32 range")
+    return out
+
+
+def contains_float(value: Any) -> bool:
+    """Return True iff `value` recursively contains any floating-point value."""
+    if isinstance(value, float):
+        return True
+    if isinstance(value, Mapping):
+        return any(contains_float(k) or contains_float(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return any(contains_float(item) for item in value)
+    return False
+
+
+def quantize_boundary_q16(value: Any, label: str = "payload") -> Any:
+    """Recursively quantize all floats in an E-CPU Virtual Layer boundary payload to Q16.16 ints."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, (float, Fraction)):
+        return quantize_q16_tie_even(value)
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise VirtualLayerError(f"{label} object keys must be strings")
+        return {k: quantize_boundary_q16(v, label) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [quantize_boundary_q16(item, label) for item in value]
+    raise VirtualLayerError(f"{label} contains a value outside the JSON domain")
+
+
+def zero_float_canonical_bytes(value: Any, label: str = "payload", *, quantize_floats: bool = True) -> bytes:
+    """Encode an E-CPU Virtual Layer value on a zero-float Phase-0 boundary."""
+    payload = quantize_boundary_q16(value, label) if quantize_floats else value
+    if contains_float(payload):
+        raise VirtualLayerError(f"{label} contains forbidden floating-point values on zero-float boundary")
+    return _canonical_bytes(payload, label)
 
 
 def _validate_json(value: Any, label: str) -> None:
