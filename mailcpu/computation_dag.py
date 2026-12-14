@@ -271,7 +271,7 @@ class NavigableComputationDAG:
             return len(self._committed) == len(self._nodes)
 
     def ready_nodes(self) -> tuple[ComputationNode, ...]:
-        """Mathematics: return frontier F={v∈V\dom(C): pred(v)⊆dom(C)} in stable node-id order."""
+        r"""Mathematics: return frontier F={v∈V\dom(C): pred(v)⊆dom(C)} in stable node-id order."""
 
         with self._lock:
             return tuple(
