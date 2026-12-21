@@ -37,7 +37,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "build>=1", "numpy>=2.3"]
+dev = ["pytest>=7", "build>=1", "numpy>=2.3", "vl-structural-evidence @ git+https://github.com/Kier73/In-Formation-Space.git@d0f79294e33085315c95fc6e5c0929c85f2ec3cf#subdirectory=experiments/bsd-structural-transfer"]
 vgi = [
   "virtual-ground-interpreter @ git+https://github.com/Kier73/Virtual-Ground-Interpreter.git@7a3c4a368d1d24044a6c06a317c26ef316513e6d#subdirectory=virtual_ground_interpreter",
 ]
