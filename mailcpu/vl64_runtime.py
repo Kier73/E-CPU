@@ -30,14 +30,32 @@ VL64_PROTOCOL = "mailcpu.vl64-runtime-host.v1"
 _SUPPORTED = frozenset({"affine.navigate", "intention.realize", "ground.cycle", "page.cow", "core.verify", "vm.nested", "page.session"})
 
 
+_VL64_REQUIRED_ATTRS = (
+    "run_self_verification",
+    "affine_navigate",
+    "HeadlessOS",
+    "PageSpace",
+    "IntentionCompiler",
+    "ObservedGround",
+)
+
+
 def _installed_vld():
-    """Load the optional actual VL-64 core without adding it to E-CPU requirements."""
-    try:
-        return importlib.import_module("vld")
-    except ImportError as exc:
-        raise ComputationalBackendError(
-            "VL-64 is optional; install a pinned virtual-layer-dynamics-64 runtime"
-        ) from exc
+    """Load the optional actual VL-64 core without adding it to E-CPU requirements.
+
+    Prefers the collision-free `vld64` package namespace, falling back to legacy `vld`
+    only when it exposes the compact VL-64 core API (never mistaking Virtual-Layer-Dynamics).
+    """
+    for mod_name in ("vld64", "vld"):
+        try:
+            mod = importlib.import_module(mod_name)
+        except ImportError:
+            continue
+        if all(hasattr(mod, attr) for attr in _VL64_REQUIRED_ATTRS):
+            return mod
+    raise ComputationalBackendError(
+        "VL-64 is optional; install a pinned virtual-layer-dynamics-64 runtime (vld64)"
+    )
 
 
 def _path_for(runtime: Any) -> Path:

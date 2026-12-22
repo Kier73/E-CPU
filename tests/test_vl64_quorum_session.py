@@ -13,6 +13,7 @@ import pytest
 
 from mailcpu import HeadlessOS
 from mailcpu.computational_host import (
+    ComputationalBackendError,
     ComputationalHostReceipt,
     LocalComputationalHost,
 )
@@ -30,7 +31,7 @@ from mailcpu.recovery_lineage import RecoveryLineageAuthority, RecoveryLineageCo
 from mailcpu.seed_commit_quorum import SeedCommitMembership
 from mailcpu.stream_os_session import OS_STATE_SCHEMA, restore_headless_state, serialize_headless_state
 from mailcpu.vl64_runtime import (
-    VL64BackendAdapter, admit_vl64_runtime, vl64_backend_profile,
+    VL64BackendAdapter, _installed_vld, admit_vl64_runtime, vl64_backend_profile,
 )
 from mailcpu.vl64_session import (
     VL64QuorumSessionBackend,
@@ -39,7 +40,10 @@ from mailcpu.vl64_session import (
     vl64_session_contract,
 )
 
-pytest.importorskip("vld")
+try:
+    vld = _installed_vld()
+except ComputationalBackendError as _exc:
+    pytest.skip(str(_exc), allow_module_level=True)
 
 GENESIS = hashlib.sha256(b"mailcpu-recovery-lineage-genesis-v1").hexdigest()
 
@@ -193,7 +197,7 @@ def test_full_vl64_app_history_survives_two_real_process_rehosts_and_m3_reopen(t
     )
     assert first.revision == 2
     one = _result(first.state_bytes, "first", 1)
-    assert one["result"]["value"] == __import__("vld").affine_navigate(5, 1, 3, 10**12 + 13, 257)
+    assert one["result"]["value"] == vld.affine_navigate(5, 1, 3, 10**12 + 13, 257)
     assert one["logical_time"] == 1
 
     # Dispose local worker authority, reopen M3 and continue on another host.
@@ -208,7 +212,7 @@ def test_full_vl64_app_history_survives_two_real_process_rehosts_and_m3_reopen(t
     assert len(pids) == 2 and pids[0] != pids[1]
     assert _result(second.state_bytes, "first", 1) == one
     two = _result(second.state_bytes, "second", 2)
-    assert two["result"]["value"] == __import__("vld").affine_navigate(5, 2, 3, 10**12 + 13, 257)
+    assert two["result"]["value"] == vld.affine_navigate(5, 2, 3, 10**12 + 13, 257)
     assert two["result"]["value"] != one["result"]["value"]
     assert backend_a.remote_calls == backend_b.remote_calls == 1
     latest = _store(tmp_path, backing, reference).load_latest()
@@ -328,7 +332,7 @@ def test_old_real_vl64_worker_cannot_publish_after_new_host_wins_m3(tmp_path: Pa
     assert len(pids) == 2 and pids[0] != pids[1]
     latest = store.load_latest()
     assert latest.checkpoint_digest == accepted.checkpoint_digest
-    assert _result(latest.state_bytes, "winner", 1)["result"]["value"] == __import__("vld").affine_navigate(
+    assert _result(latest.state_bytes, "winner", 1)["result"]["value"] == vld.affine_navigate(
         5, 2, 3, 10**12 + 13, 257
     )
     assert not any("obsolete" in item for item in restore_headless_state(latest.state_bytes).environment.kernel.fs.listdir("/vl64/results"))
@@ -363,7 +367,7 @@ def test_lost_worker_result_recovers_from_latest_m3_os_state(tmp_path: Path) -> 
     )
     assert recovery.revision == 2
     assert replacement.remote_calls == 1
-    assert _result(recovery.state_bytes, "retry-op", 1)["result"]["value"] == __import__("vld").affine_navigate(
+    assert _result(recovery.state_bytes, "retry-op", 1)["result"]["value"] == vld.affine_navigate(
         5, 1, 3, 10**12 + 13, 257
     )
 
@@ -445,7 +449,7 @@ def test_real_vl64_worker_killed_before_publication_recovers_same_m3_lineage(tmp
     assert accepted_backend.remote_calls == 1
     assert len(process_ids) == len(set(process_ids)) == 2
     assert _result(accepted.state_bytes, "hard-kill-before", 1)["result"]["value"] == (
-        __import__("vld").affine_navigate(5, 1, 3, 10**12 + 13, 257)
+        vld.affine_navigate(5, 1, 3, 10**12 + 13, 257)
     )
 
 
@@ -468,7 +472,7 @@ def test_real_vl64_worker_killed_after_result_publish_commits_then_replays(tmp_p
     assert backend.remote_calls == 1
     assert len(processes) == 1
     assert _result(accepted.state_bytes, "hard-kill-after", 1)["result"]["value"] == (
-        __import__("vld").affine_navigate(5, 1, 3, 10**12 + 13, 257)
+        vld.affine_navigate(5, 1, 3, 10**12 + 13, 257)
     )
     replay, replay_adapter = _adapter(
         _store(tmp_path, backing, reference), reference,

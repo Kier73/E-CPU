@@ -36,11 +36,15 @@ from mailcpu.vl64_runtime import (
     VL64BackendAdapter,
     VL64_OPERATOR_ID,
     VL64_SOURCE_LIMIT,
+    _installed_vld,
     admit_vl64_runtime,
     vl64_backend_profile,
 )
 
-vld = pytest.importorskip("vld")
+try:
+    vld = _installed_vld()
+except ComputationalBackendError as _exc:
+    pytest.skip(str(_exc), allow_module_level=True)
 
 
 def _build_vm(index, manifest, root, profile):

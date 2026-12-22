@@ -6,9 +6,14 @@ import hashlib
 
 import pytest
 
+from mailcpu.computational_host import ComputationalBackendError
+from mailcpu.vl64_runtime import _installed_vld
 from scripts.benchmark_vl64_fleet import benchmark_case
 
-pytest.importorskip("vld")
+try:
+    _installed_vld()
+except ComputationalBackendError as _exc:
+    pytest.skip(str(_exc), allow_module_level=True)
 
 
 def test_four_independent_python_interpreters_host_real_vl64_vm_instances() -> None:
