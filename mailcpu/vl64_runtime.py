@@ -13,8 +13,9 @@ from __future__ import annotations
 import hashlib
 import importlib
 import platform
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from .computational_host import (
     ComputationalArtifactManifest,
