@@ -25,6 +25,10 @@ import sys
 from time import perf_counter_ns
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from mailcpu import (
     Capability,
     HeadlessOS,
@@ -256,6 +260,16 @@ def benchmark_case(
         raise ValueError("simultaneous_gate requires enough process slots for every admitted VM")
     began = perf_counter_ns()
     script = str(Path(__file__).resolve())
+    repo_root = Path(__file__).resolve().parents[1]
+    worker_env = os.environ.copy()
+    resolved_pp: list[str] = [str(repo_root)]
+    for entry in worker_env.get("PYTHONPATH", "").split(os.pathsep):
+        if not entry:
+            continue
+        abs_entry = str(Path(entry).resolve())
+        if abs_entry not in resolved_pp:
+            resolved_pp.append(abs_entry)
+    worker_env["PYTHONPATH"] = os.pathsep.join(resolved_pp)
     results: list[dict[str, Any]] = []
 
     with tempfile.TemporaryDirectory(prefix="ecpu-vl64-fleet-") as gate_dir:
@@ -268,7 +282,9 @@ def benchmark_case(
                 cmd.extend(("--gate-root", str(gate_root)))
             child = subprocess.run(
                 cmd,
-                cwd=Path(__file__).resolve().parents[1],
+                check=False,
+                cwd=repo_root,
+                env=worker_env,
                 capture_output=True,
                 text=True,
                 timeout=150,

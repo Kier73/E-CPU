@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
+import os
 import subprocess
 import sys
+from pathlib import Path
 from threading import Event, Thread
 
 import pytest
@@ -123,6 +124,20 @@ def _initial_os() -> bytes:
     return serialize_headless_state(machine)
 
 
+def _worker_env(repo_root: Path) -> dict[str, str]:
+    """Absolutize inherited PYTHONPATH entries and prepend repo_root for cwd-isolated workers."""
+    env = os.environ.copy()
+    resolved: list[str] = [str(repo_root.resolve())]
+    for entry in env.get("PYTHONPATH", "").split(os.pathsep):
+        if not entry:
+            continue
+        abs_entry = str(Path(entry).resolve())
+        if abs_entry not in resolved:
+            resolved.append(abs_entry)
+    env["PYTHONPATH"] = os.pathsep.join(resolved)
+    return env
+
+
 def _remote(
     remote_host: str, process_ids: list[int], reference: LocalComputationalHost,
 ):
@@ -141,9 +156,11 @@ def _remote(
             "operation": operation,
             "arguments": arguments,
         }
+        repo_root = Path(__file__).resolve().parents[1]
         worker = subprocess.Popen(
             [sys.executable, "-m", "mailcpu.vl64_worker"],
-            cwd=Path(__file__).resolve().parents[1],
+            cwd=repo_root,
+            env=_worker_env(repo_root),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
@@ -390,9 +407,11 @@ def _crash_cut_remote(cut, reference, process_ids):
             "arguments": arguments,
         }
         payload = json.dumps(request, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        repo_root = Path(__file__).resolve().parents[1]
         process = subprocess.Popen(
             [sys.executable, "-m", "mailcpu.vl64_worker", "--crash-cut", cut],
-            cwd=Path(__file__).resolve().parents[1],
+            cwd=repo_root,
+            env=_worker_env(repo_root),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
         process_ids.append(process.pid)
