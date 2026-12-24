@@ -1345,13 +1345,7 @@ class VerifiedGroundRealizer:
                 target_tick = plan.target_coordinate
                 if target_tick is None or target_tick < address.base_ground.coordinate:
                     raise StateSpacePipelineError("direct target precedes the pinned base Virtual Ground")
-                offset = target_tick - address.base_ground.coordinate
-                target_ref = replace(address.structural_memory, coordinate=offset)
-                target_address = replace(
-                    address,
-                    coordinate=SchedulerReading(address.coordinate.scheduler_id, target_tick),
-                    structural_memory=target_ref,
-                )
+                target_address = address.at_tick(target_tick)
                 result = self.navigator.locate(
                     target_address,
                     observer,
