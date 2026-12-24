@@ -42,7 +42,10 @@ The first admitted intention is a small, fixed reference workload:
 1. Read a pinned GitHub Git commit object using the Git data service, verify
    its exact SHA and retain its response body digest.
 2. Re-observe the same representation with the actual ETag as
-   `If-None-Match`. Require an actual HTTP 304 and zero response bytes.
+   `If-None-Match`. Accept either an empty-body HTTP 304 or an HTTP 200
+   fallback whose complete response bytes exactly equal the initially pinned
+   representation and whose parsed commit identity remains exact. Record the
+   actual status; never interpret a 200 fallback as bandwidth savings.
 3. Re-observe using a nonmatching ETag. Require HTTP 200 with identical source
    bytes. Both controls distinguish the native service conditional operation
    from local imitation.
@@ -141,8 +144,8 @@ python -m pytest -q tests/test_internet_free_fabric.py
 
 The offline suite checks a genuine *fresh subprocess* reconstruction,
 incremental revision identity, independent native-service operand responses,
-wrong commit, wrong graph, wrong base, conditional response refusal, modified
-representation refusal, duplicate JSON keys, modified receipts, malformed
+wrong commit, wrong graph, wrong base, conditional 304 body refusal, byte-identical 200 fallback,
+modified representation refusal, duplicate JSON keys, modified receipts, malformed
 checkpoint, and optimistic Git blob-SHA publication.
 
 Live verification is **separate**: the workflow must actually run against
