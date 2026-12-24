@@ -224,7 +224,7 @@ def run_one(dag: NavigableComputationDAG, fetch) -> str | None:
                 internet.strict_json(other_body).get("sha") == internet.HEAD and
                 hashlib.sha256(other_body).hexdigest() == prior["body_sha256"],
                 "nonmatching conditional did not retain exact Git representation")
-        result = {"conditional_status": 304, "changed_status": 200,
+        result = {"conditional_status": status, "changed_status": 200,
                   "body_sha256": prior["body_sha256"],
                   "validator_sha256": hashlib.sha256(prior["etag"].encode("utf-8")).hexdigest()}
     elif node_id == "git-compare":
