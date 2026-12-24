@@ -100,7 +100,7 @@ def execute_one_shot(payload: Mapping[str, object]) -> dict[str, object]:
     )
     decision = runtime.execute_operator(
         machine, receiver_pid, "vgi-guarded-controller", "vgi-guarded-channel",
-        logical_time + 1, logical_time + 1, workload, VGI_GUARDED_OPERATOR_ID,
+        logical_time, logical_time, workload, VGI_GUARDED_OPERATOR_ID,
     )
     if decision.action is not HypervisorAction.ALLOW or decision.executed is not True:
         raise RuntimeError("E-CPU Hypervisor did not authorize VGI execution")
