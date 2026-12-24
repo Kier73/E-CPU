@@ -1508,15 +1508,7 @@ class ContextualOrbitNavigator:
         if verified_value != target_value:
             raise ObserverOrbitError("inverse candidate failed exact forward verification")
 
-        resolved_ref = replace(base_address.structural_memory, coordinate=candidate)
-        resolved_address = replace(
-            base_address,
-            coordinate=SchedulerReading(
-                base_address.coordinate.scheduler_id,
-                base_address.base_ground.coordinate + candidate,
-            ),
-            structural_memory=resolved_ref,
-        )
+        resolved_address = base_address.at_offset(candidate)
         navigation = self.locate(
             resolved_address,
             observer,
