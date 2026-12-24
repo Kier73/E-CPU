@@ -45,6 +45,21 @@ def advance():
     return history
 
 
+def test_matching_conditional_accepts_exact_200_fallback_without_claiming_304():
+    dag = online.graph_template()
+    assert online.run_one(dag, fake_get) == "git-commit"
+
+    def full_body_get(url, validator):
+        status, headers, body = fake_get(url, validator)
+        if url == source.COMMIT_URL and validator == '"github-test-etag"':
+            return 200, {}, source.canonical({"sha": source.HEAD})
+        return status, headers, body
+
+    assert online.run_one(dag, full_body_get) == "http-conditional"
+    assert dag.result("http-conditional")["conditional_status"] == 200
+    assert dag.result("http-conditional")["changed_status"] == 200
+
+
 def test_four_native_service_operations_across_ephemeral_runner_lifetimes():
     history = advance()
     assert [x["revision"] for x in history] == [1, 2, 3, 4]
@@ -104,7 +119,7 @@ def test_external_operations_are_actual_and_exact(kind):
     def wrong(url, etag):
         status, headers, body = fake_get(url, etag)
         if kind == "changed_etag" and etag == '"github-test-etag"':
-            return 200, {}, source.canonical({"sha": source.HEAD})
+            return 200, {}, source.canonical({"sha": source.HEAD, "wrong": True})
         if kind == "changed_body" and url == source.COMMIT_URL and etag is not None and status == 200:
             return status, headers, source.canonical({"sha": source.HEAD, "wrong": True})
         if kind == "changed_graph" and url == source.COMPARE_URL:

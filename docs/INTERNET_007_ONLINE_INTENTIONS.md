@@ -46,7 +46,7 @@ The initial operation language has four admitted operators:
 | Operator | Native observed relation | Execution locus |
 |---|---|---|
 | `github.git.commit` | Pinned Git commit/tree/parents and response ETag | Existing GitHub Git service |
-| `http.etag.check` | Actual 304 on matching validator, 200 on mismatch, identical source bytes | Existing GitHub HTTP handler |
+| `http.etag.check` | Actual 304 with an empty body when honored, or 200 with byte-identical pinned representation when not honored; a deliberately mismatching validator must return 200 with identical bytes | Existing GitHub HTTP handler |
 | `github.git.compare` | Native ancestry/divergence and merge-base, checked against independently pinned expectations | Existing GitHub Git service |
 | `ground.join` | Exact predecessor result projections and E-CPU native `ObserverPathStage` witness | Authorized E-CPU receiver |
 
@@ -94,6 +94,8 @@ The state update uses GitHub's Contents API with the previously read Git
 blob SHA, so a changed old object causes a publication refusal. Failed or
 killed workers may re-observe the *read-only* Git/HTTP operator for an
 uncommitted node; accepted DAG effects are retained and not repeated.
+
+A matching-validator request records the actual response. An empty-body HTTP 304 proves that the service applied the validator without transferring the representation. If the service or intermediary returns HTTP 200 instead, E-CPU admits it only when the returned commit identity and exact response-byte digest match the previously pinned source. This fallback proves representation equality, **not** bandwidth savings. A 304 carrying a body, altered bytes, or any other status is refused.
 
 The E-CPU observer-path receipt from `ground.join` is receiver-local
 verification of admitted external service evidence. It is **not** physical
