@@ -762,12 +762,24 @@ def _scheduler_coordinate_mapping(
         or mapping["sample_count"] < 2
     ):
         raise ObserverOrbitError("scheduler_coordinate_map identity or base is invalid")
+    observed = extensions.get("observed_orbit")
+    if (
+        not isinstance(observed, Mapping)
+        or observed.get("schema") != "mailcpu.observed-orbit-binding.v1"
+        or observed.get("sample_count") != mapping["sample_count"]
+        or observed.get("first_logical_time") != base_tick
+        or type(observed.get("last_logical_time")) is not int
+    ):
+        raise ObserverOrbitError("scheduler coordinate map is not bound to the observed-orbit trace")
     mode = mapping.get("mode")
     if mode == "affine":
         if set(mapping) != common | {"tick_stride"}:
             raise ObserverOrbitError("affine scheduler_coordinate_map fields are invalid")
         if type(mapping["tick_stride"]) is not int or mapping["tick_stride"] < 1:
             raise ObserverOrbitError("scheduler coordinate tick_stride must be positive")
+        expected_last = base_tick + (mapping["sample_count"] - 1) * mapping["tick_stride"]
+        if observed["last_logical_time"] != expected_last:
+            raise ObserverOrbitError("affine scheduler map does not match the observed trace horizon")
     elif mode == "explicit":
         if set(mapping) != common | {"pairs"}:
             raise ObserverOrbitError("explicit scheduler_coordinate_map fields are invalid")
@@ -786,8 +798,8 @@ def _scheduler_coordinate_mapping(
             ):
                 raise ObserverOrbitError("explicit scheduler coordinate pairs must be ordered and contiguous")
             previous_tick = pair[0]
-        if pairs[0][0] != base_tick:
-            raise ObserverOrbitError("explicit scheduler coordinate map must begin at the base tick")
+        if pairs[0][0] != base_tick or pairs[-1][0] != observed["last_logical_time"]:
+            raise ObserverOrbitError("explicit scheduler coordinate map does not match the observed trace horizon")
     else:
         raise ObserverOrbitError("scheduler_coordinate_map mode is unsupported")
     return mapping
