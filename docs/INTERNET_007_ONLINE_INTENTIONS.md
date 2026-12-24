@@ -46,7 +46,7 @@ The initial operation language has four admitted operators:
 | Operator | Native observed relation | Execution locus |
 |---|---|---|
 | `github.git.commit` | Pinned Git commit/tree/parents and response ETag | Existing GitHub Git service |
-| `http.etag.check` | Actual 304 on matching validator, 200 on mismatch, identical source bytes | Existing GitHub HTTP handler |
+| `http.etag.check` | Actual 304 with an empty body when honored, or 200 with byte-identical pinned representation when not honored; a deliberately mismatching validator must return 200 with identical bytes | Existing GitHub HTTP handler |
 | `github.git.compare` | Native ancestry/divergence and merge-base, checked against independently pinned expectations | Existing GitHub Git service |
 | `ground.join` | Exact predecessor result projections and E-CPU native `ObserverPathStage` witness | Authorized E-CPU receiver |
 
