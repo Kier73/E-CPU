@@ -173,6 +173,23 @@ def test_http_conditional_response_must_be_observed_not_inferred(manifest):
     assert "c-http-etag" not in dag.committed_nodes
 
 
+def test_matching_conditional_may_fall_back_to_exact_200_representation(manifest):
+    dag = ingress.graph_template(manifest)
+    assert ingress.execute_one(manifest, dag, fake_get) == "a-ecpu-commit"
+    assert ingress.execute_one(manifest, dag, fake_get) == "b-vgi-commit"
+
+    def full_body_get(url, validator, limit):
+        status, headers, body = fake_get(url, validator, limit)
+        if validator == '"public-etag-v1"':
+            return 200, headers, body
+        return status, headers, body
+
+    assert ingress.execute_one(manifest, dag, full_body_get) == "c-http-etag"
+    receipt = dag.result("c-http-etag")
+    assert receipt["conditional"] == 200
+    assert receipt["body_digest"] == dag.result("a-ecpu-commit")["body_digest"]
+
+
 def test_http_request_refuses_nonallowlisted_service():
     with pytest.raises(ingress.IntentionRefused):
         ingress.https_get("https://example.com/arbitrary", None, None, 1000)
