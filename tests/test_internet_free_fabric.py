@@ -1,6 +1,7 @@
 """Independent controls for INTERNET-005 online path and durable checkpoint."""
 import base64
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -75,7 +76,7 @@ def test_conditional_200_fallback_requires_exact_pinned_representation():
     found = f.observe_native_paths(fallback_get)
     f.validate_observation(found)
     assert found["conditional_status"] == 200
-    assert found["commit_body_sha256"] == __import__("hashlib").sha256(
+    assert found["commit_body_sha256"] == hashlib.sha256(
         f.canonical({"sha": f.HEAD})).hexdigest()
 
 
