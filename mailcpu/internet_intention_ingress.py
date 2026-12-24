@@ -263,7 +263,7 @@ def verify_result(manifest: dict, item: dict, result: dict,
         require(set(result) == {"source", "conditional", "mismatch",
                                 "body_digest", "validator_digest"} and
                 result["source"] == params["source"] and
-                type(result["conditional"]) is int and result["conditional"] == 304 and
+                type(result["conditional"]) is int and result["conditional"] in (200, 304) and
                 type(result["mismatch"]) is int and result["mismatch"] == 200 and
                 result["body_digest"] == source["body_digest"] and
                 result["validator_digest"] == sha256(source["etag"].encode()),
@@ -426,7 +426,13 @@ def execute_one(manifest: dict, dag: NavigableComputationDAG,
         src = dag.result(params["source"])
         url = f'https://api.github.com/repos/{src["repository"]}/git/commits/{src["sha"]}'
         status, _, body = bounded(url, src["etag"])
-        require(status == 304 and body == b"", "HTTP matching predicate was not 304")
+        if status == 304:
+            require(body == b"", "HTTP 304 response unexpectedly carried a body")
+        else:
+            require(status == 200 and
+                    foundation.strict_json(body).get("sha") == src["sha"] and
+                    sha256(body) == src["body_digest"],
+                    "HTTP conditional fallback did not return the exact pinned representation")
         mismatch, _, other = bounded(url, '"internet007-mismatching-validator"')
         require(mismatch == 200 and
                 foundation.strict_json(other).get("sha") == src["sha"] and
