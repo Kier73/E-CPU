@@ -28,7 +28,7 @@ The admitted fixed experimental intention has exactly four nodes:
 Git object read (pinned commit)
         |
         v
-HTTP conditional predicate (304 match, 200 mismatch)
+HTTP conditional predicate (304 match when honored, otherwise exact-body 200 fallback; 200 mismatch control)
         |
         v
 Git graph comparison (independent exact reference)
@@ -42,6 +42,8 @@ inside E-CPU's original `NavigableComputationDAG.snapshot()`, not an
 uncontrolled side ledger. A native `commit` fails if predecessors are missing.
 `from_snapshot` revalidates digest, node identity, exact commit dependencies,
 result digests, and replay order.
+
+The matching-validator observation records the actual service response. An empty-body HTTP 304 demonstrates validator handling without a representation body. If the service or intermediary returns HTTP 200 instead, E-CPU admits it only after checking the exact pinned commit identity and response-byte digest. That fallback proves representation equality, **not** bandwidth savings. A 304 carrying a body, altered representation, or any other status is refused.
 
 The externally observed operators are **pure/read-only**. If a runner dies
 before publication, the next runner may repeat the observation, but it does
