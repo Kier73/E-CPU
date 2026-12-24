@@ -868,11 +868,34 @@ class ObservationGroundBuilder:
         if not isinstance(domain, str) or not domain.strip():
             raise StateSpacePipelineError("Ground domain must be non-empty text")
         extras = {} if context_extensions is None else dict(context_extensions)
-        if "observed_orbit" in extras:
-            raise StateSpacePipelineError("observed_orbit context is reserved for the exact trace binding")
+        if "observed_orbit" in extras or "scheduler_coordinate_map" in extras:
+            raise StateSpacePipelineError("observed_orbit and scheduler_coordinate_map contexts are reserved for the exact trace binding")
+        samples = trace.samples
+        if not samples or samples[0].logical_time != base_ground.coordinate:
+            raise StateSpacePipelineError("base Virtual Ground coordinate must equal the first observed scheduler tick")
+        if any(sample.coordinate != index for index, sample in enumerate(samples)):
+            raise StateSpacePipelineError("observed orbit coordinates must be contiguous from zero")
+        ticks = [sample.logical_time for sample in samples]
+        if any(right <= left for left, right in zip(ticks, ticks[1:])):
+            raise StateSpacePipelineError("observed scheduler ticks must be strictly increasing")
+        stride = ticks[1] - ticks[0]
+        affine = all(tick == ticks[0] + index * stride for index, tick in enumerate(ticks))
+        scheduler_map = {
+            "schema": "mailcpu.scheduler-coordinate-map.v1",
+            "scheduler_id": scheduler_id,
+            "base_tick": base_ground.coordinate,
+            "base_offset": 0,
+            "mode": "affine" if affine else "explicit",
+            "sample_count": len(samples),
+        }
+        if affine:
+            scheduler_map["tick_stride"] = stride
+        else:
+            scheduler_map["pairs"] = [[tick, index] for index, tick in enumerate(ticks)]
         extensions = {
             **extras,
             "observed_orbit": trace.context_binding,
+            "scheduler_coordinate_map": scheduler_map,
         }
         context = contextual_orbit_context(
             system_identity,
