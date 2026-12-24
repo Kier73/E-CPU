@@ -276,10 +276,12 @@ class ConditionalHTTPGround:
                 or self.blob.condition is not None or self.blob.status != 200):
             raise InternetGroundRefused("remote HTTP equality controls did not prove both outcomes")
         contents, oid = _decoded_blob(self.baseline.body, kind="contents API")
-        mismatch, mismatch_oid = _decoded_blob(self.mismatch.body, kind="stale-validator control")
+        # This control is an HTTP 200 representation body, not a Git blob API
+        # envelope. Compare its raw bytes against the independently decoded
+        # contents and Git-blob representations below.
         blob, blob_oid = _decoded_blob(self.blob.body, kind="Git blob API")
         if (contents != mismatch or contents != blob or contents != self.raw.body
-                or oid != mismatch_oid or oid != blob_oid or oid != self.git_blob_oid
+                or oid != blob_oid or oid != self.git_blob_oid
                 or type(self.content_size) is not int or len(contents) != self.content_size
                 or self.content_sha256 != sha256(contents).hexdigest()
                 or not _SHA256.fullmatch(self.content_sha256)
