@@ -18,7 +18,7 @@ from hashlib import sha256
 import ipaddress
 import json
 import re
-import socket
+import ipaddress
 import struct
 from typing import Any, Mapping, Sequence
 
@@ -109,7 +109,7 @@ def parse_ethernet_ipv4_udp(frame: bytes) -> dict[str, Any]:
     total_length = int.from_bytes(ip[2:4], "big")
     if total_length < ihl + 8 or total_length > len(ip):
         raise RouterGroundRefused("IPv4 total extent is inconsistent")
-    if ip[9] != socket.IPPROTO_UDP or int.from_bytes(ip[6:8], "big") & 0x3FFF:
+    if ip[9] != 17 or int.from_bytes(ip[6:8], "big") & 0x3FFF:
         raise RouterGroundRefused("only unfragmented UDP/IPv4 observations are supported")
     udp = ip[ihl:total_length]
     if int.from_bytes(udp[4:6], "big") != len(udp):
@@ -122,8 +122,8 @@ def parse_ethernet_ipv4_udp(frame: bytes) -> dict[str, Any]:
         acc = (acc & 0xFFFF) + (acc >> 16)
     return {
         "seq": sequence, "ttl": ip[8],
-        "source_ip": socket.inet_ntoa(ip[12:16]),
-        "destination_ip": socket.inet_ntoa(ip[16:20]),
+        "source_ip": str(ipaddress.IPv4Address(ip[12:16])),
+        "destination_ip": str(ipaddress.IPv4Address(ip[16:20])),
         "source_port": int.from_bytes(udp[0:2], "big"),
         "destination_port": int.from_bytes(udp[2:4], "big"),
         "payload_hex": payload.hex(),
