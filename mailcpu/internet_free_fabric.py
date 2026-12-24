@@ -126,9 +126,18 @@ def observe_native_paths(get: HttpGet) -> dict:
     etag = headers.get("etag")
     require(type(etag) is str and 0 < len(etag) <= 256,
             "missing bounded representation validator")
-    conditional, _, no_body = get(COMMIT_URL, etag)
-    require(conditional == 304 and no_body == b"",
-            "Internet HTTP conditional predicate was not observed")
+    conditional, _, conditional_body = get(COMMIT_URL, etag)
+    if conditional == 304:
+        require(conditional_body == b"",
+                "HTTP 304 response unexpectedly carried a body")
+    elif conditional == 200:
+        # Some GitHub API/intermediary paths return the selected representation
+        # instead of 304. Accept this only when the exact pinned bytes recur.
+        require(conditional_body == raw and
+                strict_json(conditional_body).get("sha") == HEAD,
+                "HTTP 200 conditional fallback changed the pinned representation")
+    else:
+        raise FreeFabricRefused("Internet HTTP conditional predicate was not qualified")
     changed, _, other_body = get(COMMIT_URL, '"internet005-unmatched-validator"')
     require(changed == 200 and strict_json(other_body).get("sha") == HEAD,
             "nonmatching HTTP predicate did not return pinned source")
@@ -150,7 +159,7 @@ def observe_native_paths(get: HttpGet) -> dict:
         "schema": OBS_SCHEMA, "workspace_id": WORKSPACE_ID,
         "commit_sha": HEAD, "commit_body_sha256": hashlib.sha256(raw).hexdigest(),
         "validator_sha256": hashlib.sha256(etag.encode()).hexdigest(),
-        "conditional_status": 304, "changed_predicate_status": 200,
+        "conditional_status": conditional, "changed_predicate_status": 200,
         "compare_base": BASE, "compare_head": HEAD, "merge_base": BASE,
         "ahead_by": 11, "behind_by": 0,
         "compare_body_sha256": hashlib.sha256(comparison_bytes).hexdigest(),
@@ -178,7 +187,7 @@ def validate_observation(receipt: object) -> None:
             type(receipt["behind_by"]) is int and receipt["behind_by"] == 0,
             "unexpected graph counts")
     require(type(receipt["conditional_status"]) is int and
-            receipt["conditional_status"] == 304 and
+            receipt["conditional_status"] in (200, 304) and
             type(receipt["changed_predicate_status"]) is int and
             receipt["changed_predicate_status"] == 200, "unexpected HTTP result")
     require(receipt["service_operations"] ==
