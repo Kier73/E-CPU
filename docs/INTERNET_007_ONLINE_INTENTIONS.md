@@ -95,6 +95,8 @@ blob SHA, so a changed old object causes a publication refusal. Failed or
 killed workers may re-observe the *read-only* Git/HTTP operator for an
 uncommitted node; accepted DAG effects are retained and not repeated.
 
+A matching-validator request records the actual response. An empty-body HTTP 304 proves that the service applied the validator without transferring the representation. If the service or intermediary returns HTTP 200 instead, E-CPU admits it only when the returned commit identity and exact response-byte digest match the previously pinned source. This fallback proves representation equality, **not** bandwidth savings. A 304 carrying a body, altered bytes, or any other status is refused.
+
 The E-CPU observer-path receipt from `ground.join` is receiver-local
 verification of admitted external service evidence. It is **not** physical
 WAN carrier attestation, proof of trustworthy remote hardware, or M3 quorum
