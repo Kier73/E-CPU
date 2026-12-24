@@ -375,3 +375,20 @@ A bounded, no-training construction now lives in [docs/WEIGHT_SPACE_PROGRAMMING.
 ## Sparse finite-transition execution
 
 [The sparse transition realization](docs/SPARSE_TRANSITION_REALIZATION.md) converts an existing exact table, direct-DAG, or liveness-compacted ReLU transition model into a digest-bound sparse weight representation. It skips zero-weight products while preserving the dense source model and declared architecture as provenance. The E-CPU transition tests exhaustively compare dense and sparse executions across the counter, a one-row revision, and a deterministic generated Boolean program corpus. Stored parameters and structural operation counts are exposed separately; hardware speedup and runtime savings remain to be measured.
+
+
+## Pinned research-test dependencies
+
+The ITR-002/003 tests use the actual CIG-017/CIG-019 source modules from
+In-Formation-Space; they are not copied into E-CPU. The specification workflow
+checks out commit `0e64b2638c1087b40e8974a969b64743fd8f954f` and exposes
+`experiments/pnp-ground-navigation/cut_intention` through
+`IN_FORMATION_SPACE_ROOT` / `PYTHONPATH`. For a local checkout, set
+`IN_FORMATION_SPACE_ROOT` to the root of that repository before running the
+suite.
+
+The HFG-003 model-orbit tests additionally require PyTorch. Install that
+optional dependency with `python -m pip install -e ".[dev,model]"`. The
+standard specification matrix skips that optional module when PyTorch is not
+installed; the dedicated model-orbit workflow installs it and runs the full
+test file.
