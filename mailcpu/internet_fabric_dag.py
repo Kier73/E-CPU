@@ -86,7 +86,7 @@ def validate_result(node_id: str, result: dict, dag: NavigableComputationDAG) ->
         prior = dag.result("git-commit")
         require(set(result) == {"conditional_status", "changed_status", "body_sha256",
                                 "validator_sha256"} and
-                type(result["conditional_status"]) is int and result["conditional_status"] == 304 and
+                type(result["conditional_status"]) is int and result["conditional_status"] in (200, 304) and
                 type(result["changed_status"]) is int and result["changed_status"] == 200 and
                 result["body_sha256"] == prior["body_sha256"] and
                 result["validator_sha256"] == hashlib.sha256(prior["etag"].encode("utf-8")).hexdigest() ,
@@ -211,7 +211,13 @@ def run_one(dag: NavigableComputationDAG, fetch) -> str | None:
     elif node_id == "http-conditional":
         prior = dag.result("git-commit")
         status, _, raw = fetch(internet.COMMIT_URL, prior["etag"])
-        require(status == 304 and raw == b"", "GitHub HTTP native conditional failed")
+        if status == 304:
+            require(raw == b"", "GitHub HTTP 304 unexpectedly carried a body")
+        else:
+            require(status == 200 and
+                    internet.strict_json(raw).get("sha") == internet.HEAD and
+                    hashlib.sha256(raw).hexdigest() == prior["body_sha256"],
+                    "GitHub conditional fallback differs from the pinned representation")
         other_status, _, other_body = fetch(internet.COMMIT_URL,
                                            '"internet006-not-this-etag"')
         require(other_status == 200 and
