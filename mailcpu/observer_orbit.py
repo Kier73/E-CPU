@@ -7,8 +7,9 @@ A ContextualOrbitAddress binds:
     system identity + exact base Virtual Ground + Computational Ground
     + typed scheduler coordinate + one admitted Structural Memory revision.
 
-The Structural Memory coordinate is relative to the base Virtual Ground. The
-navigator reads that exact coordinate through the admitted generator. It does
+An optional, content-bound scheduler-coordinate map translates absolute scheduler
+ticks to exact Structural Memory orbit coordinates. Legacy contexts without a map
+retain unit stride. The navigator reads that exact coordinate through the admitted generator. It does
 not enumerate the intervening system ticks, synthesize a full OS snapshot, or
 silently fall back to breadth-first search or SystemSeed replay.
 
@@ -736,6 +737,110 @@ def contextual_orbit_context(
     }
 
 
+def _scheduler_coordinate_mapping(
+    extensions: Mapping[str, Any],
+    *,
+    scheduler_id: str,
+    base_tick: int,
+) -> Mapping[str, Any] | None:
+    """Validate the optional exact scheduler-to-orbit coordinate map."""
+    mapping = extensions.get("scheduler_coordinate_map")
+    if mapping is None:
+        return None
+    if not isinstance(mapping, Mapping):
+        raise ObserverOrbitError("scheduler_coordinate_map must be an object")
+    common = {
+        "schema", "scheduler_id", "base_tick", "base_offset", "mode",
+        "sample_count",
+    }
+    if (
+        mapping.get("schema") != "mailcpu.scheduler-coordinate-map.v1"
+        or mapping.get("scheduler_id") != scheduler_id
+        or mapping.get("base_tick") != base_tick
+        or mapping.get("base_offset") != 0
+        or type(mapping.get("sample_count")) is not int
+        or mapping["sample_count"] < 2
+    ):
+        raise ObserverOrbitError("scheduler_coordinate_map identity or base is invalid")
+    mode = mapping.get("mode")
+    if mode == "affine":
+        if set(mapping) != common | {"tick_stride"}:
+            raise ObserverOrbitError("affine scheduler_coordinate_map fields are invalid")
+        if type(mapping["tick_stride"]) is not int or mapping["tick_stride"] < 1:
+            raise ObserverOrbitError("scheduler coordinate tick_stride must be positive")
+    elif mode == "explicit":
+        if set(mapping) != common | {"pairs"}:
+            raise ObserverOrbitError("explicit scheduler_coordinate_map fields are invalid")
+        pairs = mapping["pairs"]
+        if not isinstance(pairs, list) or len(pairs) != mapping["sample_count"]:
+            raise ObserverOrbitError("explicit scheduler coordinate pairs are invalid")
+        previous_tick = -1
+        for index, pair in enumerate(pairs):
+            if (
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or type(pair[0]) is not int
+                or type(pair[1]) is not int
+                or pair[0] <= previous_tick
+                or pair[1] != index
+            ):
+                raise ObserverOrbitError("explicit scheduler coordinate pairs must be ordered and contiguous")
+            previous_tick = pair[0]
+        if pairs[0][0] != base_tick:
+            raise ObserverOrbitError("explicit scheduler coordinate map must begin at the base tick")
+    else:
+        raise ObserverOrbitError("scheduler_coordinate_map mode is unsupported")
+    return mapping
+
+
+def _orbit_offset_for_scheduler_tick(
+    base_ground: VirtualGroundRef,
+    scheduler_id: str,
+    tick: int,
+    extensions: Mapping[str, Any],
+) -> int:
+    """Map an absolute scheduler tick to its exact Structural Memory coordinate."""
+    mapping = _scheduler_coordinate_mapping(
+        extensions, scheduler_id=scheduler_id, base_tick=base_ground.coordinate
+    )
+    delta = tick - base_ground.coordinate
+    if delta < 0:
+        raise ObserverOrbitError("target scheduler coordinate precedes the base Virtual Ground")
+    if mapping is None:
+        return delta
+    if mapping["mode"] == "affine":
+        stride = mapping["tick_stride"]
+        if delta % stride:
+            raise ObserverOrbitError("target scheduler tick is not aligned to the observed orbit cadence")
+        return delta // stride
+    for observed_tick, orbit_coordinate in mapping["pairs"]:
+        if observed_tick == tick:
+            return orbit_coordinate
+    raise ObserverOrbitError("target scheduler tick has no exact observed orbit coordinate")
+
+
+def _scheduler_tick_for_orbit_offset(
+    base_ground: VirtualGroundRef,
+    scheduler_id: str,
+    offset: int,
+    extensions: Mapping[str, Any],
+) -> int:
+    """Map an exact Structural Memory coordinate back to its scheduler tick."""
+    mapping = _scheduler_coordinate_mapping(
+        extensions, scheduler_id=scheduler_id, base_tick=base_ground.coordinate
+    )
+    if type(offset) is not int or offset < 0:
+        raise ObserverOrbitError("orbit offset must be a non-negative integer")
+    if mapping is None:
+        return base_ground.coordinate + offset
+    if mapping["mode"] == "affine":
+        return base_ground.coordinate + offset * mapping["tick_stride"]
+    for observed_tick, orbit_coordinate in mapping["pairs"]:
+        if orbit_coordinate == offset:
+            return observed_tick
+    raise ObserverOrbitError("orbit offset has no exact observed scheduler coordinate")
+
+
 @dataclass(frozen=True)
 class ContextualOrbitAddress:
     """Absolute typed scheduler location under a pinned base Virtual Ground.
@@ -765,14 +870,14 @@ class ContextualOrbitAddress:
             raise ObserverOrbitError("address coordinate must be a SchedulerReading")
         if not isinstance(self.structural_memory, VirtualStructuralMemoryRef):
             raise ObserverOrbitError("address structural_memory must be a VirtualStructuralMemoryRef")
-        if self.coordinate.tick < self.base_ground.coordinate:
-            raise ObserverOrbitError("target scheduler coordinate precedes the base Virtual Ground")
-        offset = self.coordinate.tick - self.base_ground.coordinate
-        if self.structural_memory.coordinate != offset:
-            raise ObserverOrbitError("structural-memory coordinate must equal the base-relative orbit offset")
         if not isinstance(self.context_extensions, Mapping):
             raise ObserverOrbitError("context_extensions must be an object")
         extensions = _clone_json(dict(self.context_extensions), "context_extensions")
+        offset = _orbit_offset_for_scheduler_tick(
+            self.base_ground, self.coordinate.scheduler_id, self.coordinate.tick, extensions
+        )
+        if self.structural_memory.coordinate != offset:
+            raise ObserverOrbitError("structural-memory coordinate must equal the mapped orbit offset")
         expected_context = contextual_orbit_context(
             self.system_identity,
             self.base_ground,
@@ -787,8 +892,38 @@ class ContextualOrbitAddress:
 
     @property
     def orbit_offset(self) -> int:
-        """Mathematics: compute the target scheduler tick relative to the pinned base Virtual Ground coordinate."""
-        return self.coordinate.tick - self.base_ground.coordinate
+        """Return the Structural Memory coordinate mapped from this absolute scheduler tick."""
+        return _orbit_offset_for_scheduler_tick(
+            self.base_ground,
+            self.coordinate.scheduler_id,
+            self.coordinate.tick,
+            _thaw_json(self.context_extensions),
+        )
+
+    def orbit_offset_for_tick(self, tick: int) -> int:
+        """Map an absolute scheduler tick to the exact observed-orbit coordinate."""
+        return _orbit_offset_for_scheduler_tick(
+            self.base_ground, self.coordinate.scheduler_id, tick, _thaw_json(self.context_extensions)
+        )
+
+    def scheduler_tick_for_offset(self, offset: int) -> int:
+        """Map an observed-orbit coordinate back to its absolute scheduler tick."""
+        return _scheduler_tick_for_orbit_offset(
+            self.base_ground, self.coordinate.scheduler_id, offset, _thaw_json(self.context_extensions)
+        )
+
+    def at_tick(self, tick: int) -> "ContextualOrbitAddress":
+        """Return the same contextual address at a scheduler tick supported by its coordinate map."""
+        offset = self.orbit_offset_for_tick(tick)
+        return replace(
+            self,
+            coordinate=SchedulerReading(self.coordinate.scheduler_id, tick),
+            structural_memory=replace(self.structural_memory, coordinate=offset),
+        )
+
+    def at_offset(self, offset: int) -> "ContextualOrbitAddress":
+        """Return the same contextual address at an exact Structural Memory orbit coordinate."""
+        return self.at_tick(self.scheduler_tick_for_offset(offset))
 
     @property
     def context_digest(self) -> str:
@@ -871,10 +1006,6 @@ class VirtualGroundProjection:
         if not isinstance(self.coordinate, SchedulerReading):
             raise ObserverOrbitError("projection coordinate must be a SchedulerReading")
         _positive_int(self.orbit_offset, "orbit_offset", minimum=0)
-        if self.coordinate.tick != self.base_ground.coordinate + self.orbit_offset:
-            raise ObserverOrbitError("projection coordinate and base-relative offset disagree")
-        if self.structural_memory.coordinate != self.orbit_offset:
-            raise ObserverOrbitError("projection structural-memory coordinate is not the orbit offset")
         if type(self.value) is not int:
             raise ObserverOrbitError("projection value must be a strict integer")
         _digest(self.value_digest, "value_digest")
@@ -889,6 +1020,11 @@ class VirtualGroundProjection:
         extensions = ref_context.get("extensions")
         if not isinstance(extensions, Mapping):
             raise ObserverOrbitError("projection context extensions are invalid")
+        expected_offset = _orbit_offset_for_scheduler_tick(
+            self.base_ground, self.coordinate.scheduler_id, self.coordinate.tick, extensions
+        )
+        if self.orbit_offset != expected_offset or self.structural_memory.coordinate != expected_offset:
+            raise ObserverOrbitError("projection scheduler tick and Structural Memory orbit coordinate disagree")
         expected_context = contextual_orbit_context(
             self.system_identity,
             self.base_ground,
