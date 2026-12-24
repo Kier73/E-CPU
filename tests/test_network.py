@@ -49,6 +49,11 @@ def test_host_socket_access_is_confined_to_external_transport() -> None:
         "socket_transport.py",
         "mtls_transport.py",
         "federated_placement.py",
+        "bootstrap_retention.py",
+        "effect_receiver_service.py",
+        "loopback_truth_fabric.py",
+        "udp_path_projection_ground.py",
+        "path_ground_probe.py",
     }
 
 
