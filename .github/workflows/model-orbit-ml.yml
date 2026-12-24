@@ -6,7 +6,7 @@ on:
       - 'mailcpu/hf_model_ground.py'
       - 'mailcpu/hf_layer_realization.py'
       - 'mailcpu/model_orbit_handoff.py'
-      - 'tests/test_model_orbit_handoff.py'
+      - 'tests/test_model_orbit_handoff.py tests/test_hf_layer_realization.py'
       - 'pyproject.toml'
       - '.github/workflows/model-orbit-ml.yml'
   push:
