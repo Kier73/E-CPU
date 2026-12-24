@@ -39,7 +39,7 @@ def test_real_service_operations_are_modeled_separately():
     assert found["claim"].startswith("internet-service-native")
 
 
-@pytest.mark.parametrize("failure", ["wrong_commit", "wrong_validator", "wrong_content",
+@pytest.mark.parametrize("failure", ["wrong_commit", "wrong_validator", "wrong_content", "wrong_conditional_content",
                                       "wrong_graph", "wrong_base", "redirect_analogue"])
 def test_native_observations_refuse_unwarranted_claims(failure):
     def bad_get(url, validator):
@@ -47,7 +47,9 @@ def test_native_observations_refuse_unwarranted_claims(failure):
         if failure == "wrong_commit" and url == f.COMMIT_URL and validator is None:
             return status, headers, f.canonical({"sha": f.BASE})
         if failure == "wrong_validator" and url == f.COMMIT_URL and validator == '"fixed-response-tag"':
-            return 200, {}, f.canonical({"sha": f.HEAD})
+            return 500, {}, b""
+        if failure == "wrong_conditional_content" and url == f.COMMIT_URL and validator == '"fixed-response-tag"':
+            return 200, {}, f.canonical({"sha": f.HEAD, "other": "changed"})
         if failure == "wrong_content" and url == f.COMMIT_URL and validator is not None and status == 200:
             return status, headers, f.canonical({"sha": f.HEAD, "other": "changed"})
         if failure == "wrong_graph" and url == f.COMPARE_URL:
@@ -61,6 +63,29 @@ def test_native_observations_refuse_unwarranted_claims(failure):
         return status, headers, body
     with pytest.raises(f.FreeFabricRefused):
         f.observe_native_paths(bad_get)
+
+
+
+
+def test_conditional_200_fallback_requires_exact_pinned_representation():
+    def fallback_get(url, validator):
+        if url == f.COMMIT_URL and validator == '"fixed-response-tag"':
+            return (200, {"etag": '"fixed-response-tag"'}, f.canonical({"sha": f.HEAD}))
+        return fake_get(url, validator)
+    found = f.observe_native_paths(fallback_get)
+    f.validate_observation(found)
+    assert found["conditional_status"] == 200
+    assert found["commit_body_sha256"] == __import__("hashlib").sha256(
+        f.canonical({"sha": f.HEAD})).hexdigest()
+
+
+def test_conditional_304_requires_empty_body():
+    def body_304(url, validator):
+        if url == f.COMMIT_URL and validator == '"fixed-response-tag"':
+            return (304, {}, b"unexpected")
+        return fake_get(url, validator)
+    with pytest.raises(f.FreeFabricRefused, match="304 response"):
+        f.observe_native_paths(body_304)
 
 
 def test_checkpoint_chain_across_reconstructed_process(tmp_path):
