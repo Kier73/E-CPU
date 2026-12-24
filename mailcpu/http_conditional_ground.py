@@ -280,7 +280,7 @@ class ConditionalHTTPGround:
         # envelope. Compare its raw bytes against the independently decoded
         # contents and Git-blob representations below.
         blob, blob_oid = _decoded_blob(self.blob.body, kind="Git blob API")
-        if (contents != mismatch or contents != blob or contents != self.raw.body
+        if (contents != self.mismatch.body or contents != blob or contents != self.raw.body
                 or oid != blob_oid or oid != self.git_blob_oid
                 or type(self.content_size) is not int or len(contents) != self.content_size
                 or self.content_sha256 != sha256(contents).hexdigest()
