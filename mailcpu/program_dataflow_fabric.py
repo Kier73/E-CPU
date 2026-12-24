@@ -1644,6 +1644,7 @@ class ComputationalFabricDataflowBinaryDispatcher:
         from .virtual_layer import VirtualOperatorRef
 
         address = self.address_for(request)
+        workload = address.workload
         if route_witness is None:
             if self.timing_probe is None:
                 planned = ComputationalFabricResolver().resolve(
