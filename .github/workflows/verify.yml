@@ -19,6 +19,9 @@ jobs:
   gate:
     name: specification gate
     runs-on: ${{ matrix.os }}
+    env:
+      IN_FORMATION_SPACE_ROOT: ${{ runner.temp }}/ifs-cigs
+      PYTHONPATH: ${{ runner.temp }}/ifs-cigs/experiments/pnp-ground-navigation/cut_intention
     strategy:
       fail-fast: false
       matrix:
@@ -36,9 +39,19 @@ jobs:
         id: install
         run: python -m pip install --upgrade pip pytest
 
-      - name: Enable long paths for pinned VGI checkout
+      - name: Enable long paths for pinned VGI and CIG checkouts
         if: runner.os == 'Windows'
         run: git config --global core.longpaths true
+
+      - name: Checkout pinned CIG-017 and CIG-019 source modules
+        run: >-
+          python -c "import os,pathlib,subprocess;
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'ifs-cigs';
+          p.mkdir(parents=True,exist_ok=True);
+          subprocess.run(['git','init',str(p)],check=True);
+          subprocess.run(['git','-C',str(p),'remote','add','origin','https://github.com/Kier73/In-Formation-Space.git'],check=True);
+          subprocess.run(['git','-C',str(p),'fetch','--depth','1','origin','0e64b2638c1087b40e8974a969b64743fd8f954f'],check=True);
+          subprocess.run(['git','-C',str(p),'checkout','--detach','FETCH_HEAD'],check=True)"
 
       - name: Install pinned VGI integration
         id: install_vgi
