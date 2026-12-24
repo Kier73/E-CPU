@@ -356,8 +356,14 @@ rules are `docs/ARCHITECTURE.md` clauses 3 and 5 and `docs/REPLACEMENT_SPEC.md`.
   descriptors, `dup2` resource replacement, `fcntl` status flags, a unified
   immediate readiness vector, bounded write backpressure, and checkpointable
   scheduler waits.
-- The semantic network layers remain host-socket-free. `SocketTransport` is the
-  explicit framed bridge from those layers to a real external stream.
+- Semantic network layers remain host-socket-free. Raw host-socket access is
+  limited to explicit transport/probe adapters: `socket_transport.py`,
+  `mtls_transport.py`, `federated_placement.py`, `bootstrap_retention.py`,
+  `effect_receiver_service.py`, `loopback_truth_fabric.py`,
+  `udp_path_projection_ground.py`, and `path_ground_probe.py`. Packet
+  interpretation such as `ip_router_path_ground.py` uses `ipaddress` and
+  protocol constants, not host sockets. New semantic modules must use these
+  adapters rather than importing `socket` directly.
 - `SocketTransport` preserves the typed message algebra over bounded TCP frames,
   canonical tuple-preserving bodies, integrity receipts, peer identity binding,
   partial-frame recovery, backpressure, and rebound checkpoint state.
