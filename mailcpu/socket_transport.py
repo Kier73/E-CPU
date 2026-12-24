@@ -498,14 +498,54 @@ class SocketTransport:
         return self._closed
 
     def close(self) -> None:
-        """Mathematics: transition the local stream to `closed=True` while retaining already received `Q` in memory."""
+        """Close the stream, completing a bounded TLS close-notify exchange when applicable."""
 
-        if not self._closed:
-            self._closed = True
-            try:
-                self.socket.close()
-            except OSError:
-                pass
+        if self._closed:
+            return
+        self._closed = True
+        sock = self.socket
+        if isinstance(sock, ssl.SSLSocket):
+            # SSLSocket.close() tears down the TCP stream without waiting for
+            # the peer's TLS close_notify. A one-request service may otherwise
+            # discard the tail of its final application record on some TLS
+            # stacks. Exchange close_notify under a strict bound; never let a
+            # non-responsive peer prevent local cleanup.
+            deadline = time.monotonic() + min(max(self.send_timeout, 0.05), 0.5)
+            while True:
+                try:
+                    raw_socket = sock.unwrap()
+                    raw_socket.close()
+                    return
+                except ssl.SSLWantReadError:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    try:
+                        readable, _writable, _exceptional = select.select(
+                            [sock], [], [], remaining
+                        )
+                    except (OSError, ValueError):
+                        break
+                    if not readable:
+                        break
+                except ssl.SSLWantWriteError:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    try:
+                        _readable, writable, _exceptional = select.select(
+                            [], [sock], [], remaining
+                        )
+                    except (OSError, ValueError):
+                        break
+                    if not writable:
+                        break
+                except (ssl.SSLError, OSError):
+                    break
+        try:
+            sock.close()
+        except OSError:
+            pass
 
     def _send_bytes(self, payload: bytes) -> None:
         """Mathematics: transmit every byte of `payload` or refuse after the bounded deadline `Δ≤send_timeout`."""
