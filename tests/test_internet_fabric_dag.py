@@ -119,7 +119,7 @@ def test_external_operations_are_actual_and_exact(kind):
     def wrong(url, etag):
         status, headers, body = fake_get(url, etag)
         if kind == "changed_etag" and etag == '"github-test-etag"':
-            return 200, {}, source.canonical({"sha": source.HEAD})
+            return 200, {}, source.canonical({"sha": source.HEAD, "wrong": True})
         if kind == "changed_body" and url == source.COMMIT_URL and etag is not None and status == 200:
             return status, headers, source.canonical({"sha": source.HEAD, "wrong": True})
         if kind == "changed_graph" and url == source.COMPARE_URL:
