@@ -873,6 +873,16 @@ class ObservationGroundBuilder:
         samples = trace.samples
         if not samples or samples[0].logical_time != base_ground.coordinate:
             raise StateSpacePipelineError("base Virtual Ground coordinate must equal the first observed scheduler tick")
+        for sample in samples:
+            for frame in (sample.source_frame, sample.receiver_frame):
+                if (
+                    frame is None
+                    or frame.scheduler.scheduler_id != scheduler_id
+                    or frame.scheduler.tick != sample.logical_time
+                ):
+                    raise StateSpacePipelineError(
+                        "observed temporal frames must prove the declared scheduler id and logical tick"
+                    )
         if any(sample.coordinate != index for index, sample in enumerate(samples)):
             raise StateSpacePipelineError("observed orbit coordinates must be contiguous from zero")
         ticks = [sample.logical_time for sample in samples]
