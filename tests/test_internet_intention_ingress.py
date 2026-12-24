@@ -181,7 +181,10 @@ def test_matching_conditional_may_fall_back_to_exact_200_representation(manifest
     def full_body_get(url, validator, limit):
         status, headers, body = fake_get(url, validator, limit)
         if validator == '"public-etag-v1"':
-            return 200, headers, body
+            return 200, headers, source.canonical({
+                "sha": url.rsplit("/", 1)[-1], "tree": {"sha": "c" * 40},
+                "parents": [{"sha": "b" * 40}],
+            })
         return status, headers, body
 
     assert ingress.execute_one(manifest, dag, full_body_get) == "c-http-etag"
