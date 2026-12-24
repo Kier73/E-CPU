@@ -82,6 +82,7 @@ class OperationTimingSample:
         return self.started.elapsed_until(self.ended)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the interval endpoints and causal provenance as a JSON-compatible payload."""
         return {
             "phase": self.phase,
             "actor_id": self.actor_id,
@@ -129,6 +130,7 @@ class OperationTimingProbe:
         self._lock = threading.RLock()
 
     def start(self, phase: str, *, correlation_id: str | None = None) -> OperationTimingToken:
+        """Start a named phase and capture its monotonic and causal start frames."""
         if not isinstance(phase, str) or _PHASE.fullmatch(phase) is None:
             raise OperationTimingError("phase name is invalid")
         if correlation_id is not None and (
@@ -142,6 +144,7 @@ class OperationTimingProbe:
         return OperationTimingToken(phase, correlation_id, started, causal_start)
 
     def finish(self, token: OperationTimingToken) -> OperationTimingSample:
+        """Close a token owned by this actor and return its elapsed timing sample."""
         if not isinstance(token, OperationTimingToken):
             raise OperationTimingError("finish requires an OperationTimingToken")
         if token.started.actor_id != self.actor_id:
@@ -219,6 +222,7 @@ class OperationTimingProbe:
         return self._summarize(self.samples)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the bounded timing history and summary for reproducible placement analysis."""
         with self._lock:
             samples = tuple(self._samples)
         return {
