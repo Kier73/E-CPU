@@ -30,6 +30,7 @@ from mailcpu.socket_transport import SocketTransport
 from mailcpu.vgi_guarded_recovery import (
     CheckpointSourceObservation, VGIDurableGroundSession, VGIRecoveryError,
 )
+from mailcpu.computational_session import ComputationalSessionIntegrityError
 from mailcpu.vgi_fabric_probe import (
     SOURCE_PROBE_OPERATOR, VGISourceProbeOperator,
     VGIFabricForwardedProbeObserver, _sha, make_probe_query,
@@ -277,7 +278,20 @@ def test_direct_mtls_remote_probe_executes_and_commits_m3_migration(tmp_path):
         assert event["source_peer_id"] == "peer-b"
         assert event["source_host_id"] == "source-probe-host"
         assert event["source_snapshot_sha256"] is None
-        assert source.load().revision == 2
+        # The target has advanced the shared quorum high-water, but the source
+        # replica must retain its own last committed envelope and M1 pages.
+        # It must not claim the newer head until that envelope is materialized.
+        source_record = source.store._record_path(
+            first.revision, first.lineage_manifest.digest)
+        assert source_record.is_file()
+        source_checkpoint, source_lineage = source.store._decode_record(
+            source.store._read_record(source_record))
+        assert source_checkpoint == first.checkpoint
+        assert source_lineage.digest == first.lineage_manifest.digest
+        assert source.store.object_store.read_bytes(
+            first.checkpoint.state_manifest) == first.state_bytes
+        with pytest.raises(ComputationalSessionIntegrityError):
+            source.load()
         assert source_os.environment.kernel.journal.verify()
         continued = target.advance(
             ("tick",) * 7, operation_id="continuation-after-probe",
