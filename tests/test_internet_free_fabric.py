@@ -169,3 +169,17 @@ def test_native_path_refuses_altered_external_receipt():
     invalid["ahead_by"] = 500
     with pytest.raises(f.FreeFabricRefused):
         f.bind_native_observer_path(invalid)
+
+
+def test_validate_observation_admits_200_fallback_and_refuses_other_statuses():
+    obs = receipt()
+    obs_200 = copy.deepcopy(obs)
+    obs_200["conditional_status"] = 200
+    obs_200["digest"] = f.digest({k: v for k, v in obs_200.items() if k != "digest"})
+    f.validate_observation(obs_200)
+    for bad_status in (204, 301, 404, "200", True):
+        bad = copy.deepcopy(obs)
+        bad["conditional_status"] = bad_status
+        bad["digest"] = f.digest({k: v for k, v in bad.items() if k != "digest"})
+        with pytest.raises(f.FreeFabricRefused):
+            f.validate_observation(bad)

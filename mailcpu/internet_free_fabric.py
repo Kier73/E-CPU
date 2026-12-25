@@ -178,7 +178,7 @@ def validate_observation(receipt: object) -> None:
             type(receipt["behind_by"]) is int and receipt["behind_by"] == 0,
             "unexpected graph counts")
     require(type(receipt["conditional_status"]) is int and
-            receipt["conditional_status"] == 304 and
+            receipt["conditional_status"] in (200, 304) and
             type(receipt["changed_predicate_status"]) is int and
             receipt["changed_predicate_status"] == 200, "unexpected HTTP result")
     require(receipt["service_operations"] ==

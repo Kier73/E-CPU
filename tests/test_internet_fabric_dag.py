@@ -58,6 +58,14 @@ def test_matching_conditional_accepts_exact_200_fallback_without_claiming_304():
     assert online.run_one(dag, full_body_get) == "http-conditional"
     assert dag.result("http-conditional")["conditional_status"] == 200
     assert dag.result("http-conditional")["changed_status"] == 200
+    assert online.run_one(dag, full_body_get) == "git-compare"
+    assert online.run_one(dag, full_body_get) == "compose"
+    assert dag.is_complete
+    composed = dag.result("compose")
+    assert composed["observation"]["conditional_status"] == 200
+    assert composed["observation"]["changed_predicate_status"] == 200
+    assert composed["scope"] == "receiver_callbacks_not_external_attestation"
+    assert online.validate_snapshot(dag.snapshot()).digest == dag.digest
 
 
 def test_four_native_service_operations_across_ephemeral_runner_lifetimes():
