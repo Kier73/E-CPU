@@ -24,6 +24,14 @@ from .affine_orbit import (
     leap_affine_loop,
     verify_affine_orbit_witness,
 )
+from .monoid_prefix_scan import (
+    IncrementalMonoidTape,
+    MonoidAdmissionError,
+    MonoidPrefixSegmentTree,
+    MonoidTransfer,
+    TROP_NEG_INF,
+    admit_aliasing_free_block,
+)
 from .recurrence_observer import (
     RecurrenceObservationError,
     RecurrenceWindow,
@@ -1974,4 +1982,10 @@ __all__ = [
     "interpret_intention",
     "select_composed_description",
     "virtual_ground_read_resource",
+    "IncrementalMonoidTape",
+    "MonoidAdmissionError",
+    "MonoidPrefixSegmentTree",
+    "MonoidTransfer",
+    "TROP_NEG_INF",
+    "admit_aliasing_free_block",
 ]
