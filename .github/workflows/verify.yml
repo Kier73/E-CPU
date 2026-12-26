@@ -19,6 +19,9 @@ jobs:
   gate:
     name: specification gate
     runs-on: ${{ matrix.os }}
+    env:
+      IN_FORMATION_SPACE_ROOT: ${{ github.workspace }}/upstream/ifs
+      PYTHONPATH: ${{ github.workspace }}/upstream/ifs/experiments/pnp-ground-navigation/cut_intention
     strategy:
       fail-fast: false
       matrix:
