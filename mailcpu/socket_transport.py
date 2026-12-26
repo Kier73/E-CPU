@@ -502,6 +502,21 @@ class SocketTransport:
 
         if not self._closed:
             self._closed = True
+            if isinstance(self.socket, ssl.SSLSocket):
+                # SSLSocket.send() may have accepted the final plaintext bytes
+                # into TLS's write machinery. A raw close can discard pending
+                # encrypted output and leave the peer with a truncated E-CPU
+                # frame. Begin TLS shutdown first so close_notify is ordered
+                # after all application data. Waiting for the reciprocal alert
+                # is bounded; an unresponsive peer must not stall teardown.
+                try:
+                    self.socket.setblocking(True)
+                    self.socket.settimeout(0.25)
+                    raw_socket = self.socket.unwrap()
+                    raw_socket.close()
+                    return
+                except (OSError, ssl.SSLError):
+                    pass
             try:
                 self.socket.close()
             except OSError:
