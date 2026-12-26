@@ -331,8 +331,10 @@ class SocketTransport:
     def poll(self, addr: str) -> Message | None:
         """Mathematics: fold complete stream frames into `Q`, then apply `Q_addr=[m]||R→(m,R)` or return `⊥`."""
 
-        self.service()
         queue = self._queues.get(addr)
+        if not queue:
+            self.service()
+            queue = self._queues.get(addr)
         if not queue:
             return None
         message = queue.popleft()
@@ -376,6 +378,7 @@ class SocketTransport:
             raise self._terminal_error
         if self._closed:
             return 0
+        peer_eof = False
         while True:
             try:
                 chunk = self.socket.recv(_RECV_CHUNK)
@@ -389,18 +392,14 @@ class SocketTransport:
             except ConnectionResetError:
                 self._closed = True
                 self.socket.close()
-                if self._receive_buffer:
-                    self._terminal_error = SocketTransportError("peer reset with incomplete frame")
-                    raise self._terminal_error
+                peer_eof = True
                 break
             except OSError as error:
                 raise SocketTransportError(f"socket receive failed: {error}") from error
             if not chunk:
                 self._closed = True
                 self.socket.close()
-                if self._receive_buffer:
-                    self._terminal_error = SocketTransportError("peer closed with incomplete frame")
-                    raise self._terminal_error
+                peer_eof = True
                 break
             self._receive_buffer.extend(chunk)
         accepted: list[Message] = []
@@ -427,6 +426,12 @@ class SocketTransport:
             self._seen_ids.add(message.message_id)
             self._queues.setdefault(message.recipient, deque()).append(message)
             self._locations[message.message_id] = message.recipient
+        # EOF is evaluated only after complete frames have been removed from
+        # the buffer. Bytes left afterward are the actual truncated suffix.
+        if peer_eof and self._receive_buffer:
+            self._terminal_error = SocketTransportError(
+                "peer closed with incomplete frame"
+            )
         return len(accepted)
 
     def snapshot(self) -> dict[str, object]:
@@ -502,21 +507,6 @@ class SocketTransport:
 
         if not self._closed:
             self._closed = True
-            if isinstance(self.socket, ssl.SSLSocket):
-                # SSLSocket.send() may have accepted the final plaintext bytes
-                # into TLS's write machinery. A raw close can discard pending
-                # encrypted output and leave the peer with a truncated E-CPU
-                # frame. Begin TLS shutdown first so close_notify is ordered
-                # after all application data. Waiting for the reciprocal alert
-                # is bounded; an unresponsive peer must not stall teardown.
-                try:
-                    self.socket.setblocking(True)
-                    self.socket.settimeout(0.25)
-                    raw_socket = self.socket.unwrap()
-                    raw_socket.close()
-                    return
-                except (OSError, ssl.SSLError):
-                    pass
             try:
                 self.socket.close()
             except OSError:
