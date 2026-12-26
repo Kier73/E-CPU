@@ -380,12 +380,15 @@ A bounded, no-training construction now lives in [docs/WEIGHT_SPACE_PROGRAMMING.
 ## Pinned research-test dependencies
 
 The ITR-002/003 tests use the actual CIG-017/CIG-019 source modules from
-In-Formation-Space; they are not copied into E-CPU. The specification workflow
-checks out commit `0e64b2638c1087b40e8974a969b64743fd8f954f` and exposes
+In-Formation-Space; they are not copied into E-CPU. The specification workflow checks out the CIG-017/CIG-019 source tree at
+commit `199acff952eee79dc19bd561333c35f1da4d57ba` and exposes
 `experiments/pnp-ground-navigation/cut_intention` through
-`IN_FORMATION_SPACE_ROOT` / `PYTHONPATH`. For a local checkout, set
-`IN_FORMATION_SPACE_ROOT` to the root of that repository before running the
-suite.
+`IN_FORMATION_SPACE_ROOT` / `PYTHONPATH`. Separately, the optional
+`vl-structural-evidence` development dependency is pinned to commit
+`0e64b2638c1087b40e8974a969b64743fd8f954f` in its
+`experiments/bsd-structural-transfer` subdirectory. For a local checkout,
+set `IN_FORMATION_SPACE_ROOT` to the root of the In-Formation-Space
+repository before running the suite.
 
 The HFG-003 model-orbit tests additionally require PyTorch. Install that
 optional dependency with `python -m pip install -e ".[dev,model]"`. The
