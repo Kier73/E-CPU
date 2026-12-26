@@ -22,12 +22,19 @@ PREFIX="ecpg4_${BASHPID}_${RANDOM}"
 declare -a NS=()
 declare -a PIDS=()
 function cleanup {
+  local status=$?
   for pid in "${PIDS[@]}"; do
     kill "$pid" 2>/dev/null || true
   done
   for ns in "${NS[@]}"; do
     sudo ip netns del "$ns" 2>/dev/null || true
   done
+  if [[ $status -ne 0 ]]; then
+    # Keep partial receiver/router logs and observations for post-failure
+    # diagnosis; the workflow uploads BASE even when the experiment fails.
+    mkdir -p "$BASE"
+    cp -a "$TMP"/. "$BASE"/ 2>/dev/null || true
+  fi
   rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -114,6 +121,17 @@ function run_route {
   if ! wait "$receiver_pid"; then
     echo "Receiver $route failed:" >&2
     cat "$receiver_log" >&2
+    for logfile in "$TMP"/router-"$route"-r*.log; do
+      [[ -e "$logfile" ]] || continue
+      echo "Router observer log $logfile:" >&2
+      cat "$logfile" >&2
+    done
+    for ns in "${NS[@]}"; do
+      echo "Namespace $ns link/addr/route state:" >&2
+      sudo ip -n "$ns" -details link show >&2 || true
+      sudo ip -n "$ns" addr show >&2 || true
+      sudo ip -n "$ns" route show >&2 || true
+    done
     exit 1
   fi
   local capindex=0
@@ -145,9 +163,15 @@ link_pair "$S0" out 10.73.0.1/30 "$D0" in 10.73.0.2/30
 link_pair "$SB" out 10.73.6.1/30 "$BR" in none
 link_pair "$BR" out none "$DB" in 10.73.6.2/30
 sudo ip -n "$BR" link add br0 type bridge
+# Disable spanning-tree convergence for this disposable, isolated two-port
+# bridge. The experiment measures L2 forwarding, not STP behavior.
+sudo ip -n "$BR" link set br0 type bridge stp_state 0 forward_delay 0
 sudo ip -n "$BR" link set br0 up
 sudo ip -n "$BR" link set in master br0
 sudo ip -n "$BR" link set out master br0
+sudo ip -n "$BR" link set in up
+sudo ip -n "$BR" link set out up
+sleep 0.25
 
 # One IPv4 forwarding operation: s1 -> r1 -> d1.
 link_pair "$S1" out 10.73.1.1/30 "$R1" in 10.73.1.2/30
