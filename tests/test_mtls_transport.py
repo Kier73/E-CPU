@@ -194,6 +194,30 @@ def test_mutual_tls_authenticates_both_peers_and_carries_mailcpu_frames(tmp_path
         thread.join(timeout=1.0)
 
 
+@pytest.mark.skipif(shutil.which("openssl") is None, reason="OpenSSL CLI is required to create ephemeral test certificates")
+def test_tls_shutdown_flushes_a_complete_frame_before_peer_close(tmp_path) -> None:
+    """A TLS close must not truncate the final framed application message."""
+    certificates = _make_test_certificates(tmp_path)
+    server_context = _server_context(
+        certificates["server_cert"], certificates["server_key"], certificates["ca"])
+    client_context = _client_context(
+        certificates["client_cert"], certificates["client_key"], certificates["ca"])
+    client, server = _tls_pair(
+        client_context, server_context, "client", "worker",
+        server_hostname="worker-node", expected_client_dns="client-node")
+    payload = b"durable-response:" + (b"x" * (256 * 1024))
+    server.send("result", Message(sender="worker", op="RESULT", body=(payload,)))
+    # The sender closes immediately after send, as the one-request receiver
+    # services do. The peer must still receive the entire framed payload.
+    server.close()
+    try:
+        received = _wait_for_message(client, "result")
+        assert received.body == (payload,)
+    finally:
+        if not client.closed:
+            client.close()
+
+
 def test_mutual_tls_rejects_client_context_without_peer_verification() -> None:
     """Mathematics: refuse connection setup for client context C with verify_mode(C) != CERT_REQUIRED."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
