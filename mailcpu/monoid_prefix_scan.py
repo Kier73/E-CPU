@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Callable, Iterable, Sequence
 
 TROP_NEG_INF: int = -(10**18)
 
@@ -56,8 +56,7 @@ def _trop_mul(a: tuple[tuple[int, ...], ...], b: tuple[tuple[int, ...], ...]) ->
                 ak, bk = a[i][k], b[k][j]
                 if ak > TROP_NEG_INF // 2 and bk > TROP_NEG_INF // 2:
                     val = ak + bk
-                    if val > best:
-                        best = val
+                    best = max(best, val)
             row.append(best)
         out.append(tuple(row))
     return tuple(out)
@@ -71,8 +70,7 @@ def _trop_vec(a: tuple[tuple[int, ...], ...], v: tuple[int, ...]) -> tuple[int, 
             vj = v[j]
             if aij > TROP_NEG_INF // 2 and vj > TROP_NEG_INF // 2:
                 val = aij + vj
-                if val > best:
-                    best = val
+                best = max(best, val)
         out.append(best)
     return tuple(out)
 
@@ -88,7 +86,7 @@ class MonoidTransfer:
     modulus: int = 0
 
     @classmethod
-    def fsm(cls, table: Sequence[int]) -> "MonoidTransfer":
+    def fsm(cls, table: Sequence[int]) -> MonoidTransfer:
         tbl = tuple(int(q) for q in table)
         n = len(tbl)
         if n == 0 or any(q < 0 or q >= n for q in tbl):
@@ -101,7 +99,7 @@ class MonoidTransfer:
         matrix: Sequence[Sequence[int]],
         bias: Sequence[int],
         modulus: int,
-    ) -> "MonoidTransfer":
+    ) -> MonoidTransfer:
         mod = int(modulus)
         if mod <= 0:
             raise MonoidAdmissionError(f"Modulus must be positive, got {mod}")
@@ -113,7 +111,7 @@ class MonoidTransfer:
         return cls(kind="AFF_MOD", matrix=mat, bias=vec, modulus=mod)
 
     @classmethod
-    def tropical(cls, matrix: Sequence[Sequence[int]]) -> "MonoidTransfer":
+    def tropical(cls, matrix: Sequence[Sequence[int]]) -> MonoidTransfer:
         mat = tuple(tuple(int(v) for v in row) for row in matrix)
         d = len(mat)
         if d == 0 or any(len(r) != d for r in mat):
@@ -121,7 +119,7 @@ class MonoidTransfer:
         return cls(kind="TROP", matrix=mat)
 
     @staticmethod
-    def compose(right: "MonoidTransfer", left: "MonoidTransfer") -> "MonoidTransfer":
+    def compose(right: MonoidTransfer, left: MonoidTransfer) -> MonoidTransfer:
         """Compute exact associative composition `(right o left)(x) = right(left(x))`."""
         if right.kind != left.kind:
             raise MonoidAdmissionError(f"Cannot compose mismatched monoids: {right.kind} vs {left.kind}")

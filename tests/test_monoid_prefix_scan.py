@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 from mailcpu.monoid_prefix_scan import (
+    TROP_NEG_INF,
     IncrementalMonoidTape,
     MonoidAdmissionError,
     MonoidTransfer,
-    TROP_NEG_INF,
     admit_aliasing_free_block,
 )
 
@@ -20,12 +20,13 @@ def test_monoid_prefix_scan_strict_zero_float_ast() -> None:
     src_path = Path(__file__).resolve().parents[1] / "mailcpu" / "monoid_prefix_scan.py"
     tree = ast.parse(src_path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, float):
-            raise AssertionError(f"Float literal forbidden: {node.value}")
-        if isinstance(node, ast.Div):
-            raise AssertionError("True division `/` forbidden in zero-float monoid core")
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "float":
-            raise AssertionError("float() cast forbidden")
+        assert not (
+            isinstance(node, ast.Constant) and isinstance(node.value, float)
+        ), f"Float literal forbidden: {node.value}"
+        assert not isinstance(node, ast.Div), "True division `/` forbidden in zero-float monoid core"
+        assert not (
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "float"
+        ), "float() cast forbidden"
 
 
 def test_affine_mod_incremental_tape_live_edits_and_prefixes_exact() -> None:
