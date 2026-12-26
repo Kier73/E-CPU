@@ -737,12 +737,71 @@ def contextual_orbit_context(
 
 
 @dataclass(frozen=True)
+def _observed_orbit_logical_times(extensions: Mapping[str, Any]) -> tuple[int, ...] | None:
+    """Return the exact scheduler-to-sample map for a versioned observed-orbit context."""
+    binding = extensions.get("observed_orbit")
+    if not isinstance(binding, Mapping):
+        return None
+    schema = binding.get("schema")
+    if schema == "mailcpu.observed-orbit-binding.v1":
+        # Legacy contexts did not retain the intermediate event-time map.
+        return None
+    if schema != "mailcpu.observed-orbit-binding.v2":
+        raise ObserverOrbitError("observed-orbit context schema is unsupported")
+    raw_times = binding.get("logical_times")
+    sample_count = binding.get("sample_count")
+    if (
+        not isinstance(raw_times, list)
+        or type(sample_count) is not int
+        or sample_count != len(raw_times)
+        or not raw_times
+        or any(type(item) is not int or item < 0 for item in raw_times)
+        or any(right <= left for left, right in zip(raw_times, raw_times[1:]))
+    ):
+        raise ObserverOrbitError("observed-orbit scheduler map is malformed")
+    return tuple(raw_times)
+
+
+def _orbit_offset_for_tick(
+    base_ground: VirtualGroundRef,
+    scheduler_tick: int,
+    extensions: Mapping[str, Any],
+) -> int:
+    """Map an absolute scheduler tick to its observed ordinal, or use legacy unit-step coordinates."""
+    times = _observed_orbit_logical_times(extensions)
+    if times is not None:
+        if times[0] != base_ground.coordinate:
+            raise ObserverOrbitError("observed-orbit first scheduler tick differs from its base Ground")
+        try:
+            return times.index(scheduler_tick)
+        except ValueError as exc:
+            raise ObserverOrbitError("scheduler tick has no exact observed-orbit sample") from exc
+    offset = scheduler_tick - base_ground.coordinate
+    if offset < 0:
+        raise ObserverOrbitError("target scheduler coordinate precedes the base Virtual Ground")
+    return offset
+
+
+def _scheduler_tick_for_offset(
+    base_ground: VirtualGroundRef,
+    orbit_offset: int,
+    extensions: Mapping[str, Any],
+) -> int:
+    """Map an ordinal orbit coordinate back to its exact scheduler event time."""
+    times = _observed_orbit_logical_times(extensions)
+    if times is not None:
+        if times[0] != base_ground.coordinate or not 0 <= orbit_offset < len(times):
+            raise ObserverOrbitError("orbit coordinate has no observed scheduler event")
+        return times[orbit_offset]
+    return base_ground.coordinate + orbit_offset
+
+
 class ContextualOrbitAddress:
     """Absolute typed scheduler location under a pinned base Virtual Ground.
 
-    The pinned structural-memory coordinate is the relative orbit offset:
-        offset = target_scheduler_tick - base_ground.coordinate.
-
+    The pinned structural-memory coordinate is the ordinal orbit offset.
+    For observed-orbit contexts, exact logical-time samples map scheduler ticks
+    to ordinals; legacy contexts retain the unit-step base-relative mapping.
     The scheduler identity is bound into the immutable memory context because
     VirtualGroundRef v1 stores a numeric coordinate but no scheduler identifier.
     """
@@ -765,11 +824,11 @@ class ContextualOrbitAddress:
             raise ObserverOrbitError("address coordinate must be a SchedulerReading")
         if not isinstance(self.structural_memory, VirtualStructuralMemoryRef):
             raise ObserverOrbitError("address structural_memory must be a VirtualStructuralMemoryRef")
-        if self.coordinate.tick < self.base_ground.coordinate:
-            raise ObserverOrbitError("target scheduler coordinate precedes the base Virtual Ground")
-        offset = self.coordinate.tick - self.base_ground.coordinate
+        offset = _orbit_offset_for_tick(
+            self.base_ground, self.coordinate.tick, extensions,
+        )
         if self.structural_memory.coordinate != offset:
-            raise ObserverOrbitError("structural-memory coordinate must equal the base-relative orbit offset")
+            raise ObserverOrbitError("structural-memory coordinate must equal the mapped orbit offset")
         if not isinstance(self.context_extensions, Mapping):
             raise ObserverOrbitError("context_extensions must be an object")
         extensions = _clone_json(dict(self.context_extensions), "context_extensions")
@@ -788,7 +847,20 @@ class ContextualOrbitAddress:
     @property
     def orbit_offset(self) -> int:
         """Mathematics: compute the target scheduler tick relative to the pinned base Virtual Ground coordinate."""
-        return self.coordinate.tick - self.base_ground.coordinate
+        return _orbit_offset_for_tick(
+            self.base_ground, self.coordinate.tick, self.context_extensions,
+        )
+
+    def at_scheduler_tick(self, scheduler_tick: int) -> "ContextualOrbitAddress":
+        """Return the same pinned address at an exact scheduler tick and mapped orbit coordinate."""
+        offset = _orbit_offset_for_tick(
+            self.base_ground, scheduler_tick, self.context_extensions,
+        )
+        return replace(
+            self,
+            coordinate=SchedulerReading(self.coordinate.scheduler_id, scheduler_tick),
+            structural_memory=replace(self.structural_memory, coordinate=offset),
+        )
 
     @property
     def context_digest(self) -> str:
@@ -871,10 +943,6 @@ class VirtualGroundProjection:
         if not isinstance(self.coordinate, SchedulerReading):
             raise ObserverOrbitError("projection coordinate must be a SchedulerReading")
         _positive_int(self.orbit_offset, "orbit_offset", minimum=0)
-        if self.coordinate.tick != self.base_ground.coordinate + self.orbit_offset:
-            raise ObserverOrbitError("projection coordinate and base-relative offset disagree")
-        if self.structural_memory.coordinate != self.orbit_offset:
-            raise ObserverOrbitError("projection structural-memory coordinate is not the orbit offset")
         if type(self.value) is not int:
             raise ObserverOrbitError("projection value must be a strict integer")
         _digest(self.value_digest, "value_digest")
@@ -889,6 +957,11 @@ class VirtualGroundProjection:
         extensions = ref_context.get("extensions")
         if not isinstance(extensions, Mapping):
             raise ObserverOrbitError("projection context extensions are invalid")
+        expected_offset = _orbit_offset_for_tick(
+            self.base_ground, self.coordinate.tick, extensions,
+        )
+        if self.orbit_offset != expected_offset or self.structural_memory.coordinate != expected_offset:
+            raise ObserverOrbitError("projection scheduler tick and mapped orbit coordinate disagree")
         expected_context = contextual_orbit_context(
             self.system_identity,
             self.base_ground,
@@ -1372,15 +1445,10 @@ class ContextualOrbitNavigator:
         if verified_value != target_value:
             raise ObserverOrbitError("inverse candidate failed exact forward verification")
 
-        resolved_ref = replace(base_address.structural_memory, coordinate=candidate)
-        resolved_address = replace(
-            base_address,
-            coordinate=SchedulerReading(
-                base_address.coordinate.scheduler_id,
-                base_address.base_ground.coordinate + candidate,
-            ),
-            structural_memory=resolved_ref,
+        scheduler_tick = _scheduler_tick_for_offset(
+            base_address.base_ground, candidate, base_address.context_extensions,
         )
+        resolved_address = base_address.at_scheduler_tick(scheduler_tick)
         navigation = self.locate(
             resolved_address,
             observer,
