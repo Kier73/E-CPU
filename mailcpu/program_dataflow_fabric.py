@@ -1644,8 +1644,9 @@ class ComputationalFabricDataflowBinaryDispatcher:
         from .virtual_layer import VirtualOperatorRef
 
         address = self.address_for(request)
+        operator_reference = address.workload.operator_ref(self.operator_id)
         structural_references = {
-            reference.binding: reference for reference in address.workload.structural_memory
+            reference.binding: reference for reference in operator_reference.structural_memory
         }
         if route_witness is None:
             if self.timing_probe is None:
