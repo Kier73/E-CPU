@@ -65,6 +65,14 @@ def issue_test_identities(directory: Path) -> bytes:
           .not_valid_before(now - timedelta(minutes=3))
           .not_valid_after(now + timedelta(hours=2))
           .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+          .add_extension(
+              x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()),
+              critical=False,
+          )
+          .add_extension(
+              x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()),
+              critical=False,
+          )
           .sign(ca_key, hashes.SHA256()))
     root = ca.public_bytes(serialization.Encoding.PEM)
     _save(directory / "ca.pem", root)
@@ -84,6 +92,14 @@ def issue_test_identities(directory: Path) -> bytes:
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(x509.SubjectAlternativeName([x509.DNSName(dns)]), critical=False)
                 .add_extension(x509.ExtendedKeyUsage([role]), critical=False)
+                .add_extension(
+                    x509.SubjectKeyIdentifier.from_public_key(leaf_key.public_key()),
+                    critical=False,
+                )
+                .add_extension(
+                    x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()),
+                    critical=False,
+                )
                 .sign(ca_key, hashes.SHA256()))
         _save(directory / (peer + ".pem"), leaf.public_bytes(serialization.Encoding.PEM))
         _save(directory / (peer + ".key"), leaf_key.private_bytes(

@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import pytest
 
+from mailcpu.observer_orbit import ObserverOrbitError
+
 from mailcpu import (
     Capability,
     ContextualOrbitAddress,
@@ -137,6 +139,33 @@ def _bound_ground(operating_system: HeadlessOS):
     )
     return trace, binding
 
+
+
+def test_observed_ground_coordinate_map_is_exact_and_scheduler_bound():
+    operating_system = HeadlessOS()
+    trace, binding = _bound_ground(operating_system)
+
+    assert binding.address.at_tick(140).orbit_offset == 20
+    assert binding.address.at_offset(20).coordinate.tick == 140
+    with pytest.raises(ObserverOrbitError, match="aligned to the observed orbit cadence"):
+        binding.address.at_tick(141)
+
+    builder = ObservationGroundBuilder(operating_system.structural_memory)
+    with pytest.raises(StateSpacePipelineError, match="declared scheduler id"):
+        builder.propose(
+            trace,
+            memory_id="wrong-scheduler-ground",
+            training_count=30,
+            system_identity=SystemIdentity("cadence-system", 1),
+            base_ground=VirtualGroundRef("a" * 64, "b" * 64, 100, "c" * 64),
+            computational_ground=RepresentationRef.from_payload(
+                "sensor.cadence-symbol",
+                1,
+                {"meaning": "observed cadence symbol", "unit": "symbol"},
+            ),
+            scheduler_id="different-scheduler",
+            domain="observed-orbit",
+        )
 
 def test_observation_stream_builds_a_digest_bound_ground_and_round_trips_latency_provenance():
     trace = _trace()

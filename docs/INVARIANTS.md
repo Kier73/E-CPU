@@ -171,7 +171,7 @@ system. Each entry has:
 
 | ID | Statement | Establishes | Enforced by | Required by |
 |---|---|---|---|---|
-| `N-1` | Host-socket access is confined to the explicit external transport boundary; semantic network layers remain host-socket-free. | `mailcpu/socket_transport.py`, `mailcpu/network.py` | `tests/test_network.py::test_host_socket_access_is_confined_to_external_transport` | `ARCHITECTURE.md` 7.7 |
+| `N-1` | Host-socket access is confined to the explicit external transport boundary; semantic network layers remain host-socket-free. | `mailcpu/socket_transport.py`, `mailcpu/mtls_transport.py`, `mailcpu/federated_placement.py`, `mailcpu/bootstrap_retention.py`, `mailcpu/effect_receiver_service.py`, `mailcpu/loopback_truth_fabric.py`, `mailcpu/udp_path_projection_ground.py`, `mailcpu/path_ground_probe.py`, `mailcpu/network.py` | `tests/test_network.py::test_host_socket_access_is_confined_to_external_transport` | `ARCHITECTURE.md` 7.7 |
 | `N-2` | A malformed frame is rejected and never reaches the journal as an accepted event. | `mailcpu/network.py` | `tests/test_network.py::test_e0_network_rejects_wire_errors_and_reports_http_errors` | `ARCHITECTURE.md` 7.7 |
 | `N-3**` | The owned fabric commits a frame only after the E0 decoder has emitted its journaled events. | `mailcpu/owned_network.py` | `tests/test_owned_network.py::test_owned_link_driver_commits_only_after_e0_accepts` | `INTEGRATION_SPEC.md` 8 |
 | `N-4` | Effective MTU is the minimum interface MTU along the selected route. | `mailcpu/owned_network.py` | `tests/test_owned_network.py::test_owned_fabric_routes_across_namespace_forwarding_interfaces` | `INTEGRATION_SPEC.md` 8 |

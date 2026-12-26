@@ -20,6 +20,7 @@ from mailcpu import (
     VirtualLayerWorkload, VirtualOperatorRef,
 )
 from mailcpu.classifier import HypervisorPolicy
+from mailcpu.computational_session import ComputationalSessionIntegrityError
 from mailcpu.computational_fabric_forwarding import (
     COMPUTATIONAL_FABRIC_EXECUTE_RESOURCE,
     ComputationalFabricForwardingClient,
@@ -277,7 +278,17 @@ def test_direct_mtls_remote_probe_executes_and_commits_m3_migration(tmp_path):
         assert event["source_peer_id"] == "peer-b"
         assert event["source_host_id"] == "source-probe-host"
         assert event["source_snapshot_sha256"] is None
-        assert source.load().revision == 2
+        # The target committed generation 3 to the shared quorum. The source
+        # replica retains its immutable generation-2 envelope, but must not
+        # misreport that stale local envelope as the latest quorum head.
+        source_generation_two = source.store._record_path(
+            first.revision, first.lineage_manifest.digest)
+        assert source_generation_two.is_file()
+        with pytest.raises(
+            ComputationalSessionIntegrityError,
+            match="quorum-anchored checkpoint envelope is missing or unsafe",
+        ):
+            source.load()
         assert source_os.environment.kernel.journal.verify()
         continued = target.advance(
             ("tick",) * 7, operation_id="continuation-after-probe",

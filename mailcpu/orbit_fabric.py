@@ -406,19 +406,9 @@ def _validate_navigation_result(
     address = request.address
     projection = result.navigation.projection
     coordinate = result.orbit_coordinate
+    located_address = address.at_offset(coordinate)
     expected_read_ref = address.structural_memory
-    located_reference = replace(expected_read_ref, coordinate=coordinate)
-    located_address = ContextualOrbitAddress(
-        system_identity=address.system_identity,
-        base_ground=address.base_ground,
-        computational_ground=address.computational_ground,
-        coordinate=SchedulerReading(
-            address.coordinate.scheduler_id,
-            address.base_ground.coordinate + coordinate,
-        ),
-        structural_memory=located_reference,
-        context_extensions=address.context_extensions,
-    )
+    located_reference = located_address.structural_memory
     if (
         projection.system_identity != address.system_identity
         or projection.base_ground != address.base_ground

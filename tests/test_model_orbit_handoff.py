@@ -6,6 +6,8 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
+pytest.importorskip("torch")
+
 from mailcpu.computational_objects import ComputationalObjectStore
 from mailcpu.hf_model_ground import HFModelGround, HFR_SCHEMA
 from mailcpu.hf_layer_realization import (
