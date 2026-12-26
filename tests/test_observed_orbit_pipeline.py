@@ -240,6 +240,7 @@ def test_verified_realization_runs_inside_receiver_hypervisor_and_checks_host_ca
     assert realization.verified is True
     assert realization.decision.action is HypervisorAction.ALLOW
     assert realization.navigation.projection.value == trace.values[20]
+    assert realization.navigation.projection.coordinate.tick == 140
     assert realization.navigation.projection.orbit_offset == 20
     assert realization.navigation.observation.digest
     assert realization.navigation.projection.read_receipt.receipt_id
@@ -279,6 +280,7 @@ def test_verified_realization_runs_inside_receiver_hypervisor_and_checks_host_ca
     )
     assert inverse.value_result is not None
     assert inverse.value_result.orbit_coordinate == 20
+    assert inverse.navigation.projection.coordinate.tick == 140
     assert inverse.navigation.projection.value == trace.values[20]
 
     denied_pid = operating_system.environment.kernel.spawn(
