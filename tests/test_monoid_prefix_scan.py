@@ -90,3 +90,22 @@ def test_fsm_and_tropical_monoids_and_aliasing_refusal() -> None:
         admit_aliasing_free_block(["LOAD", "ADD", "STORE"])
     with pytest.raises(MonoidAdmissionError, match="REFUSED_MEMORY_ALIASING"):
         IncrementalMonoidTape([0, 1], lambda s: t0, block_opcodes=["READ_PAGE", "WRITE_PAGE"])
+
+    # 4. Atomic rollback: rejected edit_symbol MUST NOT corrupt self.symbols or poison chunk
+    def strict_sym(sym: int) -> MonoidTransfer:
+        if sym == 0:
+            return t0
+        if sym == 1:
+            return t1
+        raise MonoidAdmissionError(f"Out-of-alphabet symbol: {sym}")
+
+    tape_atomic = IncrementalMonoidTape([0, 1, 0, 1], strict_sym, chunk_size=2)
+    before = tape_atomic.evaluate((0,))
+    with pytest.raises(MonoidAdmissionError, match="Out-of-alphabet"):
+        tape_atomic.edit_symbol(3, 999)
+    assert tape_atomic.symbols == [0, 1, 0, 1]
+    assert tape_atomic.evaluate((0,)) == before
+    # Subsequent valid edit in the same chunk must succeed cleanly!
+    tape_atomic.edit_symbol(2, 1)
+    assert tape_atomic.symbols == [0, 1, 1, 1]
+    assert tape_atomic.evaluate((0,)) == t1.apply(t1.apply(t1.apply(t0.apply((0,)))))

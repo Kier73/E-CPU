@@ -291,13 +291,22 @@ class IncrementalMonoidTape:
         return self.segtree.total_transfer().apply(initial_state)
 
     def edit_symbol(self, tape_index: int, new_symbol: int) -> int:
-        """Apply single-symbol tape edit and update segment tree in O(chunk_size + log P)."""
+        """Apply single-symbol tape edit and update segment tree in O(chunk_size + log P).
+
+        Rolls back `self.symbols[tape_index]` atomically if `symbol_transfer` or chunk
+        composition rejects `new_symbol`, preventing tape/segment-tree divergence.
+        """
         if tape_index < 0 or tape_index >= len(self.symbols):
             raise IndexError(f"Tape index {tape_index} out of range")
+        old_symbol = self.symbols[tape_index]
         self.symbols[tape_index] = int(new_symbol)
         chunk_idx = tape_index // self.chunk_size
-        new_leaf = self._fold_chunk(chunk_idx * self.chunk_size)
-        return self.segtree.update_leaf(chunk_idx, new_leaf)
+        try:
+            new_leaf = self._fold_chunk(chunk_idx * self.chunk_size)
+            return self.segtree.update_leaf(chunk_idx, new_leaf)
+        except Exception:
+            self.symbols[tape_index] = old_symbol
+            raise
 
     def evaluate_prefix(self, num_symbols: int, initial_state: Sequence[int]) -> tuple[int, ...]:
         """Evaluate exact state after `num_symbols` in O(log P + chunk_size)."""
