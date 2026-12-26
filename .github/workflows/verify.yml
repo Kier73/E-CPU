@@ -28,6 +28,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/checkout@v4
+        with:
+          repository: Kier73/In-Formation-Space
+          ref: 199acff952eee79dc19bd561333c35f1da4d57ba
+          path: upstream/ifs
+          sparse-checkout: |
+            experiments/pnp-ground-navigation/cut_intention
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -47,8 +57,8 @@ jobs:
       - name: Verify VGI Ground
         run: python -m vgi verify
 
-      - name: Test suite
-        run: python -m pytest -q
+      - name: Test suite (including pinned CIG-017 source integration)
+        run: python scripts/run_full_test_suite.py
 
       - name: Focused VM fleet verification
         if: always() && steps.install.conclusion == 'success'
