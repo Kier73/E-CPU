@@ -824,14 +824,14 @@ class ContextualOrbitAddress:
             raise ObserverOrbitError("address coordinate must be a SchedulerReading")
         if not isinstance(self.structural_memory, VirtualStructuralMemoryRef):
             raise ObserverOrbitError("address structural_memory must be a VirtualStructuralMemoryRef")
+        if not isinstance(self.context_extensions, Mapping):
+            raise ObserverOrbitError("context_extensions must be an object")
+        extensions = _clone_json(dict(self.context_extensions), "context_extensions")
         offset = _orbit_offset_for_tick(
             self.base_ground, self.coordinate.tick, extensions,
         )
         if self.structural_memory.coordinate != offset:
             raise ObserverOrbitError("structural-memory coordinate must equal the mapped orbit offset")
-        if not isinstance(self.context_extensions, Mapping):
-            raise ObserverOrbitError("context_extensions must be an object")
-        extensions = _clone_json(dict(self.context_extensions), "context_extensions")
         expected_context = contextual_orbit_context(
             self.system_identity,
             self.base_ground,
@@ -846,7 +846,7 @@ class ContextualOrbitAddress:
 
     @property
     def orbit_offset(self) -> int:
-        """Mathematics: compute the target scheduler tick relative to the pinned base Virtual Ground coordinate."""
+        """Mathematics: map the absolute scheduler tick to its pinned ordinal orbit coordinate."""
         return _orbit_offset_for_tick(
             self.base_ground, self.coordinate.tick, self.context_extensions,
         )
