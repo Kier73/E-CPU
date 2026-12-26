@@ -24,11 +24,35 @@ from mailcpu.ip_router_path_ground import (
     ROUTES, recognize_router_ttl_ground,
 )
 from mailcpu.live_router_capture import (
-    CaptureTimeRefused, CaptureTimeSigner, SCHEMA,
+    CaptureTimeRefused, CaptureTimeSigner, SCHEMA, _next_sensor_monotonic_ns,
     make_sensor_plan, verify_capture_time_session, verify_live_router_route,
 )
 from mailcpu.semantic_translation import canonical_value_digest
 from test_ip_router_path_ground import _make, _verified
+
+
+def test_sensor_clock_waits_for_a_new_real_monotonic_tick(monkeypatch):
+    """A coarse clock is sampled again; the signer never fabricates previous+1."""
+    import mailcpu.live_router_capture as live_capture
+
+    readings = iter([100, 100, 101])
+    wall_times = iter([1.0, 1.0, 1.0])
+    monkeypatch.setattr(live_capture.time, "monotonic_ns", lambda: next(readings))
+    monkeypatch.setattr(live_capture.time, "time", lambda: next(wall_times))
+    monkeypatch.setattr(live_capture.time, "sleep", lambda _seconds: None)
+    assert _next_sensor_monotonic_ns(100) == 101
+
+
+def test_sensor_clock_refuses_if_a_real_tick_never_arrives(monkeypatch):
+    """A bounded wait refuses a frozen sensor clock instead of inventing time."""
+    import mailcpu.live_router_capture as live_capture
+
+    monkeypatch.setattr(live_capture.time, "monotonic_ns", lambda: 100)
+    wall_times = iter([1.0, 2.0])
+    monkeypatch.setattr(live_capture.time, "time", lambda: next(wall_times))
+    monkeypatch.setattr(live_capture.time, "sleep", lambda _seconds: None)
+    with pytest.raises(CaptureTimeRefused, match="within bounded wait"):
+        _next_sensor_monotonic_ns(100)
 
 
 def _setup(tmp_path, route="one"):
