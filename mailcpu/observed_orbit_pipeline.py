@@ -540,7 +540,7 @@ class ObservedOrbitTrace:
     def context_binding(self) -> dict[str, Any]:
         """Compact identity for binding this exact stream interpretation into Ground context."""
         return {
-            "schema": "mailcpu.observed-orbit-binding.v1",
+            "schema": "mailcpu.observed-orbit-binding.v2",
             "trace_digest": self.digest,
             "stream_id": self.stream_id,
             "observation_kind": self.observation_kind,
@@ -548,6 +548,7 @@ class ObservedOrbitTrace:
             "sample_count": len(self.samples),
             "first_logical_time": self.samples[0].logical_time,
             "last_logical_time": self.samples[-1].logical_time,
+            "logical_times": [sample.logical_time for sample in self.samples],
             "allowed_sources": list(self.allowed_sources),
             "quorum": self.quorum,
             "strict": self.strict,
@@ -1304,13 +1305,7 @@ class VerifiedGroundRealizer:
                 target_tick = plan.target_coordinate
                 if target_tick is None or target_tick < address.base_ground.coordinate:
                     raise StateSpacePipelineError("direct target precedes the pinned base Virtual Ground")
-                offset = target_tick - address.base_ground.coordinate
-                target_ref = replace(address.structural_memory, coordinate=offset)
-                target_address = replace(
-                    address,
-                    coordinate=SchedulerReading(address.coordinate.scheduler_id, target_tick),
-                    structural_memory=target_ref,
-                )
+                target_address = address.at_scheduler_tick(target_tick)
                 result = self.navigator.locate(
                     target_address,
                     observer,
