@@ -736,7 +736,6 @@ def contextual_orbit_context(
     }
 
 
-@dataclass(frozen=True)
 def _observed_orbit_logical_times(extensions: Mapping[str, Any]) -> tuple[int, ...] | None:
     """Return the exact scheduler-to-sample map for a versioned observed-orbit context."""
     binding = extensions.get("observed_orbit")
@@ -796,6 +795,7 @@ def _scheduler_tick_for_offset(
     return base_ground.coordinate + orbit_offset
 
 
+@dataclass(frozen=True)
 class ContextualOrbitAddress:
     """Absolute typed scheduler location under a pinned base Virtual Ground.
 
