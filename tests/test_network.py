@@ -45,17 +45,12 @@ def test_host_socket_access_is_confined_to_external_transport() -> None:
             if "socket" in roots:
                 offenders.append(f"{module_path.name}:{node.lineno}")
     assert offenders
-    # Raw sockets are restricted to the framed transport/TLS adapters and
-    # explicitly named native-boundary probes. The latter measure actual OS
-    # networking (retention, routed IP/UDP, loopback kernel filtering, and
-    # stream paths); they are not semantic schedulers or operator runtimes.
     assert {Path(item.split(":", 1)[0]).name for item in offenders} == {
         "socket_transport.py",
         "mtls_transport.py",
         "federated_placement.py",
         "bootstrap_retention.py",
         "effect_receiver_service.py",
-        "ip_router_path_ground.py",
         "loopback_truth_fabric.py",
         "udp_path_projection_ground.py",
         "path_ground_probe.py",
