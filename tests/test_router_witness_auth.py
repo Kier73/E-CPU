@@ -43,6 +43,14 @@ def _keys(identity="observer-one-r1.pg5.invalid", *, root=None, root_key=None):
                 .not_valid_before(now-timedelta(minutes=4))
                 .not_valid_after(now+timedelta(hours=2))
                 .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+                .add_extension(
+                    x509.SubjectKeyIdentifier.from_public_key(root_key.public_key()),
+                    critical=False,
+                )
+                .add_extension(
+                    x509.AuthorityKeyIdentifier.from_issuer_public_key(root_key.public_key()),
+                    critical=False,
+                )
                 .sign(root_key, hashes.SHA256()))
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, identity)])
@@ -55,6 +63,14 @@ def _keys(identity="observer-one-r1.pg5.invalid", *, root=None, root_key=None):
             .add_extension(x509.SubjectAlternativeName([x509.DNSName(identity)]), critical=False)
             .add_extension(
                 x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False,
+            )
+            .add_extension(
+                x509.SubjectKeyIdentifier.from_public_key(key.public_key()),
+                critical=False,
+            )
+            .add_extension(
+                x509.AuthorityKeyIdentifier.from_issuer_public_key(root_key.public_key()),
+                critical=False,
             )
             .sign(root_key, hashes.SHA256()))
     return (
