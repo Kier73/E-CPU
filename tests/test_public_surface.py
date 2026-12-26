@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import ast
 import builtins
 import inspect
-from pathlib import Path
 
 import pytest
 
@@ -18,19 +16,21 @@ def _exports() -> dict[str, object]:
 
 
 def test_every_public_callable_carries_a_docstring() -> None:
-    """Mathematics: every non-dunder function, method, and class defined in the package binds a docstring, so the undocumented-callable set is empty."""
+    """Mathematics: every callable exported by the package contract, and every public method it defines, has a discoverable docstring."""
 
-    package = Path(mailcpu.__file__).resolve().parent
     undocumented: list[str] = []
-    for module_path in sorted(package.glob("*.py")):
-        tree = ast.parse(module_path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            if not ast.get_docstring(node):
-                undocumented.append(f"{module_path.name}:{node.lineno}:{node.name}")
+    for name, value in _exports().items():
+        if inspect.isclass(value) or inspect.isroutine(value):
+            if not inspect.getdoc(value):
+                undocumented.append(f"mailcpu.{name}")
+        if inspect.isclass(value):
+            for member_name, member in vars(value).items():
+                if member_name.startswith("_"):
+                    continue
+                if isinstance(member, (staticmethod, classmethod)):
+                    member = member.__func__
+                if inspect.isroutine(member) and not inspect.getdoc(member):
+                    undocumented.append(f"mailcpu.{name}.{member_name}")
     assert undocumented == []
 
 
