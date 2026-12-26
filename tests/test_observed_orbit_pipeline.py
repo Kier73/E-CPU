@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import pytest
 
+from mailcpu.observer_orbit import ObserverOrbitError
+
 from mailcpu import (
     Capability,
     ContextualOrbitAddress,
@@ -138,6 +140,33 @@ def _bound_ground(operating_system: HeadlessOS):
     return trace, binding
 
 
+
+def test_observed_ground_coordinate_map_is_exact_and_scheduler_bound():
+    operating_system = HeadlessOS()
+    trace, binding = _bound_ground(operating_system)
+
+    assert binding.address.at_tick(140).orbit_offset == 20
+    assert binding.address.at_offset(20).coordinate.tick == 140
+    with pytest.raises(ObserverOrbitError, match="aligned to the observed orbit cadence"):
+        binding.address.at_tick(141)
+
+    builder = ObservationGroundBuilder(operating_system.structural_memory)
+    with pytest.raises(StateSpacePipelineError, match="declared scheduler id"):
+        builder.propose(
+            trace,
+            memory_id="wrong-scheduler-ground",
+            training_count=30,
+            system_identity=SystemIdentity("cadence-system", 1),
+            base_ground=VirtualGroundRef("a" * 64, "b" * 64, 100, "c" * 64),
+            computational_ground=RepresentationRef.from_payload(
+                "sensor.cadence-symbol",
+                1,
+                {"meaning": "observed cadence symbol", "unit": "symbol"},
+            ),
+            scheduler_id="different-scheduler",
+            domain="observed-orbit",
+        )
+
 def test_observation_stream_builds_a_digest_bound_ground_and_round_trips_latency_provenance():
     trace = _trace()
 
@@ -240,7 +269,6 @@ def test_verified_realization_runs_inside_receiver_hypervisor_and_checks_host_ca
     assert realization.verified is True
     assert realization.decision.action is HypervisorAction.ALLOW
     assert realization.navigation.projection.value == trace.values[20]
-    assert realization.navigation.projection.coordinate.tick == 140
     assert realization.navigation.projection.orbit_offset == 20
     assert realization.navigation.observation.digest
     assert realization.navigation.projection.read_receipt.receipt_id
@@ -280,7 +308,6 @@ def test_verified_realization_runs_inside_receiver_hypervisor_and_checks_host_ca
     )
     assert inverse.value_result is not None
     assert inverse.value_result.orbit_coordinate == 20
-    assert inverse.navigation.projection.coordinate.tick == 140
     assert inverse.navigation.projection.value == trace.values[20]
 
     denied_pid = operating_system.environment.kernel.spawn(
