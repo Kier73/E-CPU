@@ -63,7 +63,7 @@ def issue_test_identities(directory: Path) -> bytes:
           .subject_name(ca_name).issuer_name(ca_name)
           .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
           .not_valid_before(now - timedelta(minutes=3))
-          .not_valid_after(now + timedelta(hours=2))
+          .not_valid_after(now + timedelta(hours=24))
           .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
           .add_extension(
               x509.KeyUsage(
