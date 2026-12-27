@@ -612,7 +612,7 @@ class BinaryFrontierCompositeReceipt:
             "children": [item.to_dict() for item in self.children],
             "results": [[node_id, value] for node_id, value in self.results],
             "structural_memory_receipt_digests": [
-                [binding, receipt.digest]
+                [binding, receipt.receipt_id]
                 for binding, receipt in self.structural_memory_receipts
             ],
         }
@@ -658,7 +658,7 @@ class BinaryFrontierCompositeReceipt:
             payload["operation"] != receipt.operation
             or payload["results"] != [[node_id, value] for node_id, value in receipt.results]
             or payload["structural_memory_receipt_digests"] != [
-                [binding, item.digest] for binding, item in receipt.structural_memory_receipts
+                [binding, item.receipt_id] for binding, item in receipt.structural_memory_receipts
             ]
             or payload["digest"] != receipt.digest
         ):
