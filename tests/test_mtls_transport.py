@@ -221,6 +221,44 @@ def test_peer_close_after_complete_tls_frame_preserves_the_message(tmp_path) -> 
             client.close()
 
 
+def test_large_tls_frame_drains_when_peer_reads_concurrently(tmp_path) -> None:
+    """Large TLS frames must make progress when the peer drains the receive buffer."""
+    certificates = _make_test_certificates(tmp_path)
+    server_context = _server_context(
+        certificates["server_cert"], certificates["server_key"], certificates["ca"])
+    client_context = _client_context(
+        certificates["client_cert"], certificates["client_key"], certificates["ca"])
+    client, server = _tls_pair(
+        client_context, server_context, "client", "worker",
+        server_hostname="worker-node", expected_client_dns="client-node")
+    payload = b"large-response:" + (b"y" * (256 * 1024))
+    received: list[Message] = []
+    errors: list[BaseException] = []
+
+    def drain_peer() -> None:
+        try:
+            received.append(_wait_for_message(client, "result"))
+        except BaseException as error:
+            errors.append(error)
+
+    reader = threading.Thread(target=drain_peer, daemon=True)
+    reader.start()
+    try:
+        server.send("result", Message(sender="worker", op="RESULT", body=(payload,)))
+        server.close()
+        reader.join(timeout=5.0)
+        assert not reader.is_alive(), "concurrent TLS receiver did not finish"
+        assert not errors, repr(errors)
+        assert len(received) == 1
+        assert received[0].body == (payload,)
+    finally:
+        if not client.closed:
+            client.close()
+        if not server.closed:
+            server.close()
+        reader.join(timeout=1.0)
+
+
 def test_mutual_tls_rejects_client_context_without_peer_verification() -> None:
     """Mathematics: refuse connection setup for client context C with verify_mode(C) != CERT_REQUIRED."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
