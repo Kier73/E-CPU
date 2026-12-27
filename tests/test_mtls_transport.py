@@ -205,7 +205,9 @@ def test_peer_close_after_complete_tls_frame_preserves_the_message(tmp_path) -> 
     client, server = _tls_pair(
         client_context, server_context, "client", "worker",
         server_hostname="worker-node", expected_client_dns="client-node")
-    payload = b"durable-response:" + (b"x" * (256 * 1024))
+    # Keep this complete-frame/EOF test below the minimum socket send-buffer scale;
+    # large-write backpressure is a separate transport behavior, not its subject.
+    payload = b"durable-response:" + (b"x" * (4 * 1024))
     server.send("result", Message(sender="worker", op="RESULT", body=(payload,)))
     # The sender closes immediately after send, as one-request receiver
     # services do. The peer must parse complete buffered frames before treating
