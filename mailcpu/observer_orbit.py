@@ -889,7 +889,7 @@ class ContextualOrbitAddress:
             self.base_ground, self.coordinate.scheduler_id, self.coordinate.tick, extensions
         )
         if self.structural_memory.coordinate != offset:
-            raise ObserverOrbitError("structural-memory coordinate must equal the mapped orbit offset")
+            raise ObserverOrbitError("structural-memory coordinate must equal the mapped relative orbit offset")
         expected_context = contextual_orbit_context(
             self.system_identity,
             self.base_ground,
