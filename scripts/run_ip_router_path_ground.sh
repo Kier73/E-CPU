@@ -46,6 +46,12 @@ function add_namespace {
   sudo ip -n "$name" link set lo up
 }
 
+function stable_mac {
+  local suffix
+  suffix="$(printf '%s' "$1" | sha256sum | cut -c1-10)"
+  printf '02:%s:%s:%s:%s:%s' "${suffix:0:2}" "${suffix:2:2}" "${suffix:4:2}" "${suffix:6:2}" "${suffix:8:2}"
+}
+
 function link_pair {
   # nsa, ifa, address/cidr a, nsb, ifb, address/cidr b
   local nsa="$1" ifa="$2" adda="$3" nsb="$4" ifb="$5" addb="$6"
@@ -55,6 +61,12 @@ function link_pair {
   sudo ip link set ecpg4b netns "$nsb"
   sudo ip -n "$nsa" link set ecpg4a name "$ifa"
   sudo ip -n "$nsb" link set ecpg4b name "$ifb"
+  # Network namespaces allocate interface indices independently. Linux may
+  # therefore generate repeated default veth MACs across separate links.
+  # Assign deterministic, locally administered, per-interface addresses so
+  # an L2 bridge never sees endpoint/port MAC collisions.
+  sudo ip -n "$nsa" link set dev "$ifa" address "$(stable_mac "$nsa/$ifa")"
+  sudo ip -n "$nsb" link set dev "$ifb" address "$(stable_mac "$nsb/$ifb")"
   if [[ "$adda" != "none" ]]; then sudo ip -n "$nsa" addr add "$adda" dev "$ifa"; fi
   if [[ "$addb" != "none" ]]; then sudo ip -n "$nsb" addr add "$addb" dev "$ifb"; fi
   sudo ip -n "$nsa" link set "$ifa" up
@@ -163,6 +175,7 @@ link_pair "$S0" out 10.73.0.1/30 "$D0" in 10.73.0.2/30
 link_pair "$SB" out 10.73.6.1/30 "$BR" in none
 link_pair "$BR" out none "$DB" in 10.73.6.2/30
 sudo ip -n "$BR" link add br0 type bridge
+sudo ip -n "$BR" link set dev br0 address "$(stable_mac "$BR/br0")"
 # Disable spanning-tree convergence for this disposable, isolated two-port
 # bridge. The experiment measures L2 forwarding, not STP behavior.
 sudo ip -n "$BR" link set br0 type bridge stp_state 0 forward_delay 0
