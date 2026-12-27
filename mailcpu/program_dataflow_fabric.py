@@ -1644,7 +1644,7 @@ class ComputationalFabricDataflowBinaryDispatcher:
         from .virtual_layer import VirtualOperatorRef
 
         address = self.address_for(request)
-        operator_reference = address.workload.operator_ref(self.operator_id)
+        operator_reference = address.workload.operator_ref(self.operator_spec.operator_id)
         structural_references = {
             reference.binding: reference for reference in operator_reference.structural_memory
         }
