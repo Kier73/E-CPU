@@ -142,7 +142,7 @@ def _bound_ground(operating_system: HeadlessOS):
 
 
 def test_observed_ground_coordinate_map_is_exact_and_scheduler_bound():
-    operating_system = HeadlessOS()
+    operating_system = HeadlessOS(structural_memory_admission_policy=lambda _proposal: True)
     trace, binding = _bound_ground(operating_system)
 
     assert binding.address.at_tick(140).orbit_offset == 20
