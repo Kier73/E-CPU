@@ -45,6 +45,8 @@ def _make_test_certificates(tmp_path: Path) -> dict[str, Path]:
         "-days", "30", "-sha256", "-subj", "/CN=MailCPU Test CA",
         "-addext", "basicConstraints=critical,CA:TRUE",
         "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+        "-addext", "subjectKeyIdentifier=hash",
+        "-addext", "authorityKeyIdentifier=keyid:always,issuer",
     )
 
     files: dict[str, Path] = {"ca": ca_cert}
@@ -69,6 +71,8 @@ def _make_test_certificates(tmp_path: Path) -> dict[str, Path]:
                     f"extendedKeyUsage={usage}",
                     "basicConstraints=critical,CA:FALSE",
                     "keyUsage=critical,digitalSignature,keyEncipherment",
+                    "subjectKeyIdentifier=hash",
+                    "authorityKeyIdentifier=keyid,issuer",
                 )
             ) + "\n",
             encoding="utf-8",
