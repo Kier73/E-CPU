@@ -97,7 +97,7 @@ def issue_test_identities(directory: Path) -> bytes:
                 .public_key(leaf_key.public_key())
                 .serial_number(x509.random_serial_number())
                 .not_valid_before(now - timedelta(minutes=3))
-                .not_valid_after(now + timedelta(hours=2))
+                .not_valid_after(now + timedelta(hours=24))
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(
                     x509.KeyUsage(
