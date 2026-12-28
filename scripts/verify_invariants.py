@@ -6,8 +6,8 @@ would fail if the invariant were violated. This script proves that each named
 target still exists, so an invariant cannot silently lose its enforcement point
 when code is renamed or removed.
 
-It also checks docstrings across the package: every public
-function, method, and class carries a docstring.
+Public API docstring and governing-mathematics checks are handled by
+`scripts/verify_repo.py`; this script is limited to registry resolution.
 
 Usage:
     python scripts/verify_invariants.py
@@ -145,7 +145,6 @@ def verify(registry: Path = DEFAULT_REGISTRY) -> list[Problem]:
                     Problem(line, "test not identifiable", f"`{identifier}` names `{target}`, which contains no test identifying this invariant")
                 )
 
-    problems.extend(_missing_docstrings())
     return problems
 
 
@@ -249,31 +248,6 @@ def _module_covers_module(test_path: Path, establishes: str) -> bool:
     return stem in test_path.name or stem.replace("_", "") in test_path.name
 
 
-def _missing_docstrings() -> list[Problem]:
-    """Mathematics: project the definition set of the package onto the subset of public callables lacking a docstring."""
-
-    problems: list[Problem] = []
-    for module in sorted(PACKAGE.glob("*.py")):
-        if module.name == "__main__.py":
-            continue
-        tree = ast.parse(module.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            if ast.get_docstring(node):
-                continue
-            problems.append(
-                Problem(
-                    node.lineno,
-                    "missing docstring",
-                    f"{module.relative_to(ROOT).as_posix()}:{node.lineno}: `{node.name}` has no docstring",
-                )
-            )
-    return problems
-
-
 def main(argv: list[str] | None = None) -> int:
     """Mathematics: `main` returns 0 iff the unresolved-entry set is empty."""
 
@@ -286,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     for problem in problems:
         print(f"{problem.rule}: {problem.message}")
     if not arguments.quiet:
-        print(f"\n{len(problems)} unresolved invariant entry(ies) or docstring gap(s)")
+        print(f"\n{len(problems)} unresolved invariant entry(ies)")
     return 1 if problems else 0
 
 
