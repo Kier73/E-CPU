@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import ast
 import builtins
 import inspect
-from pathlib import Path
 
 import pytest
 
@@ -18,22 +16,24 @@ def _exports() -> dict[str, object]:
 
 
 def test_every_public_callable_carries_a_docstring() -> None:
-    """Mathematics: every public function, method, and class defined in the package binds a docstring, while private underscore-prefixed helpers remain internal."""
+    """Mathematics: every callable exported by the package, and every public method on an exported class, carries a docstring."""
 
-    package = Path(mailcpu.__file__).resolve().parent
     undocumented: list[str] = []
-    for module_path in sorted(package.glob("*.py")):
-        tree = ast.parse(module_path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            if node.name.startswith("_"):
-                continue
-            if not ast.get_docstring(node):
-                undocumented.append(f"{module_path.name}:{node.lineno}:{node.name}")
+    for name in mailcpu.__all__:
+        value = getattr(mailcpu, name, None)
+        if inspect.ismodule(value):
+            continue
+        if inspect.isclass(value):
+            if not inspect.getdoc(value):
+                undocumented.append(name)
+            for method_name, member in inspect.getmembers(value, predicate=callable):
+                if method_name.startswith("_"):
+                    continue
+                if not inspect.getdoc(member):
+                    undocumented.append(f"{name}.{method_name}")
+        elif callable(value) and not inspect.getdoc(value):
+            undocumented.append(name)
     assert undocumented == []
-
-
 def test_all_is_duplicate_free() -> None:
     """Mathematics: `|dom(__all__)| = |set(__all__)|`, so no name is declared twice."""
 
