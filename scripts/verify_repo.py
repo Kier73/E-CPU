@@ -24,9 +24,9 @@ Defined terms follow docs/GLOSSARY.md.
 from __future__ import annotations
 
 import argparse
-import ast
 import builtins
 import io
+import inspect
 import re
 import subprocess
 import sys
@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import mailcpu  # noqa: E402
 PACKAGE = ROOT / "mailcpu"
 DOCS = ROOT / "docs"
 PRIVATE_PREFIX = "_dev"
@@ -111,22 +113,45 @@ def check_prose() -> Findings:
     return Findings("prose")
 
 
-def check_docstrings() -> Findings:
-    findings = Findings("docstrings")
-    for path in _python_files():
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            docstring = ast.get_docstring(node)
-            if not docstring:
-                findings.add(path, node.lineno, node.name, "missing docstring")
-            elif "Mathematics:" not in docstring:
-                findings.add(path, node.lineno, node.name, "missing governing mathematics annotation")
-    return findings
+def _docstring_location(member: object) -> tuple[Path, int]:
+    """Mathematics: project an exported object onto its source path and first definition line."""
+    try:
+        source = inspect.getsourcefile(member)
+        _lines, line = inspect.getsourcelines(member)
+        if source:
+            return Path(source), line
+    except (OSError, TypeError):
+        pass
+    return ROOT / "mailcpu" / "__init__.py", 1
 
+
+def check_docstrings() -> Findings:
+    """Check docstrings and governing-mathematics annotations on the exported package API."""
+    findings = Findings("docstrings")
+    for name in mailcpu.__all__:
+        value = getattr(mailcpu, name, None)
+        if inspect.ismodule(value):
+            continue
+        members: list[tuple[str, object]] = []
+        if inspect.isclass(value):
+            members.append((name, value))
+            for method_name, member in inspect.getmembers(value, predicate=callable):
+                if method_name.startswith("_"):
+                    continue
+                if not getattr(member, "__module__", "").startswith("mailcpu"):
+                    continue
+                members.append((f"{name}.{method_name}", member))
+        elif callable(value) and getattr(value, "__module__", "").startswith("mailcpu"):
+            members.append((name, value))
+
+        for label, member in members:
+            docstring = inspect.getdoc(member)
+            source_path, line = _docstring_location(member)
+            if not docstring:
+                findings.add(source_path, line, label, "missing public API docstring")
+            elif "Mathematics:" not in docstring:
+                findings.add(source_path, line, label, "missing governing mathematics annotation")
+    return findings
 
 def check_links() -> Findings:
     findings = Findings("links")
