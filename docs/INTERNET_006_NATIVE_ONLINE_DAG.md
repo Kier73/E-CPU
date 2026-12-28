@@ -62,7 +62,7 @@ Source: `main` branch of `Kier73/E-CPU`.
 Execution: the built-in hosted GitHub Actions runner.
 Durable identity: the SHA-256 of the fixed source-pinned intention.
 Persistent checkpoint: `research/internet-005-state` branch, path
-`state/internet006-dag.json`.
+[state/internet006-dag.json](https://github.com/Kier73/E-CPU/blob/research/internet-005-state/state/internet006-dag.json).
 First anchor: an **explicit GitHub-committed revision-zero genesis** with
 digest `9394f894ce6b245c40fe8b941fb02e6386d3f8d3c1aa287ee10367f21bce4c7e`.
 Successors bind their `previous_digest` to the exact preceding checkpoint.
