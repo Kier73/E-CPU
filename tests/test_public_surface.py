@@ -27,7 +27,7 @@ def test_every_public_callable_carries_a_docstring() -> None:
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 continue
-            if node.name.startswith("__") and node.name.endswith("__"):
+            if node.name.startswith("_"):
                 continue
             if not ast.get_docstring(node):
                 undocumented.append(f"{module_path.name}:{node.lineno}:{node.name}")
