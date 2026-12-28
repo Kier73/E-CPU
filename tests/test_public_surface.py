@@ -16,7 +16,7 @@ def _exports() -> dict[str, object]:
 
 
 def test_every_public_callable_carries_a_docstring() -> None:
-    """Mathematics: every callable exported by the package, and every public method on an exported class, carries a docstring."""
+    """Mathematics: every exported callable and public package method has a documented contract."""
 
     undocumented: list[str] = []
     for name in mailcpu.__all__:
@@ -24,15 +24,21 @@ def test_every_public_callable_carries_a_docstring() -> None:
         if inspect.ismodule(value):
             continue
         if inspect.isclass(value):
-            if not inspect.getdoc(value):
+            class_doc = inspect.getdoc(value)
+            if not class_doc or "Mathematics:" not in class_doc:
                 undocumented.append(name)
             for method_name, member in inspect.getmembers(value, predicate=callable):
                 if method_name.startswith("_"):
                     continue
-                if not inspect.getdoc(member):
+                if not getattr(member, "__module__", "").startswith("mailcpu"):
+                    continue
+                doc = inspect.getdoc(member)
+                if not doc or "Mathematics:" not in doc:
                     undocumented.append(f"{name}.{method_name}")
-        elif callable(value) and not inspect.getdoc(value):
-            undocumented.append(name)
+        elif callable(value) and getattr(value, "__module__", "").startswith("mailcpu"):
+            doc = inspect.getdoc(value)
+            if not doc or "Mathematics:" not in doc:
+                undocumented.append(name)
     assert undocumented == []
 def test_all_is_duplicate_free() -> None:
     """Mathematics: `|dom(__all__)| = |set(__all__)|`, so no name is declared twice."""
