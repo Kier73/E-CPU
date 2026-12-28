@@ -123,3 +123,8 @@ the admission context; SIGNAL8_GROUND remains the VGI computational
 semantics. A session can bind the plan digest into its generic transition
 contract while its exact state and lineage coordinates remain in the M3
 checkpoint.
+
+
+## Compact intent projection v2
+
+The control-plane projection carries an explicit digest of the full workload intention rather than duplicating its complete JSON body. The complete intention remains in the typed workload payload; both the workload digest and the intention digest bind it, and each receiver recomputes the projection before execution. This keeps the projection under its 4,096-byte bound without discarding semantic input or weakening receiver-side verification. The projection schema is identified as `mailcpu.virtual-layer.intent.v2`.
