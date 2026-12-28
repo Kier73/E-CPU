@@ -237,7 +237,7 @@ class TemporalDelta:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the clock, causal, scheduler, and event deltas between two frames."""
+        """Mathematics: serialize the clock, causal, scheduler, and event deltas between two frames."""
         return {
             "start_actor_id": self.start_actor_id,
             "end_actor_id": self.end_actor_id,
@@ -268,7 +268,7 @@ class TemporalPathEvent:
         _require_digest(self.evidence_digest, "temporal path evidence_digest")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize one stage's frame and evidence digest in the temporal path."""
+        """Mathematics: serialize one stage's frame and evidence digest in the temporal path."""
         return {
             "stage": self.stage,
             "frame": self.frame.to_dict(),
@@ -339,7 +339,7 @@ class TemporalPathTrace:
         return trace
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
-        """Serialize ordered path events and interval deltas, optionally including the trace digest."""
+        """Mathematics: serialize ordered path events and interval deltas, optionally including the trace digest."""
         payload = {
             "schema": "mailcpu.temporal-path-trace.v1",
             "path_id": self.path_id,
@@ -424,7 +424,7 @@ class ObservedOrbitSample:
         return _digest(self.to_dict(), "observed orbit sample")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize one orbit observation with consensus evidence and temporal frames."""
+        """Mathematics: serialize one orbit observation with consensus evidence and temporal frames."""
         return {
             "coordinate": self.coordinate,
             "logical_time": self.logical_time,
@@ -444,7 +444,7 @@ class ObservedOrbitSample:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "ObservedOrbitSample":
-        """Restore a sample only after validating its exact schema and evidence fields."""
+        """Mathematics: restore a sample only after validating its exact schema and evidence fields."""
         expected = {
             "coordinate", "logical_time", "value", "observation_kind", "value_register",
             "representative_source", "observed_sources", "dissenting_sources", "missing_sources",
@@ -560,7 +560,7 @@ class ObservedOrbitTrace:
         }
 
     def identity_payload(self) -> dict[str, Any]:
-        """Build the canonical identity payload that binds the complete observed orbit trace."""
+        """Mathematics: build the canonical identity payload that binds the complete observed orbit trace."""
         return {
             "schema": _SCHEMA,
             "stream_id": self.stream_id,
@@ -577,14 +577,14 @@ class ObservedOrbitTrace:
         return _digest(self.identity_payload(), "observed orbit trace")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the trace identity payload together with its canonical digest."""
+        """Mathematics: serialize the trace identity payload together with its canonical digest."""
         payload = self.identity_payload()
         payload["digest"] = self.digest
         return payload
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "ObservedOrbitTrace":
-        """Restore a trace only after validating its schema and canonical digest."""
+        """Mathematics: restore a trace only after validating its schema and canonical digest."""
         expected = {
             "schema", "stream_id", "observation_kind", "value_register",
             "allowed_sources", "quorum", "strict", "samples", "digest",
@@ -696,7 +696,7 @@ class ObservationTraceBuilder:
         return sample
 
     def build(self) -> ObservedOrbitTrace:
-        """Finalize captured samples into a consensus-bound observed orbit trace."""
+        """Mathematics: finalize captured samples into a consensus-bound observed orbit trace."""
         if not self._samples:
             raise StateSpacePipelineError("cannot build an empty observed orbit trace")
         policy = self.consensus.policy
@@ -754,7 +754,7 @@ class GroundConstructionPlan:
         return _digest(self.to_dict(include_digest=False), "Ground construction plan")
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
-        """Serialize the generated-ground proposal, observation trace, and verification bindings."""
+        """Mathematics: serialize the generated-ground proposal, observation trace, and verification bindings."""
         payload = {
             "schema": "mailcpu.observed-ground-construction-plan.v1",
             "proposal_id": self.proposal.proposal_id,
@@ -813,7 +813,7 @@ class GroundBinding:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the verified ground version, observation trace, and resource address."""
+        """Mathematics: serialize the verified ground version, observation trace, and resource address."""
         return {
             "schema": "mailcpu.observed-ground-binding.v1",
             "version": {
@@ -972,7 +972,7 @@ class IntentionInterpretation:
         return _digest(self.to_dict(include_digest=False), "intention interpretation")
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
-        """Serialize the structured intention and advisory prediction without granting authority."""
+        """Mathematics: serialize the structured intention and advisory prediction without granting authority."""
         payload = {
             "schema": "mailcpu.intention-interpretation.v1",
             "intent_json": self.intent_json,
@@ -1023,7 +1023,7 @@ class DescriptionSelectionStage:
             raise StateSpacePipelineError("selected candidate differs from the report recommendation")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the candidate pool, selection report, and non-authoritative choice."""
+        """Mathematics: serialize the candidate pool, selection report, and non-authoritative choice."""
         return {
             "schema": "mailcpu.description-selection-stage.v1",
             "pool": self.pool.to_dict(),
@@ -1105,7 +1105,7 @@ class NavigationPlan:
         selection_report_digest: str | None = None,
         operation_id: str = "mailcpu.observed-orbit.realize",
     ) -> "NavigationPlan":
-        """Create a plan that navigates directly to a known orbit coordinate."""
+        """Mathematics: create a plan that navigates directly to a known orbit coordinate."""
         return cls(
             NavigationStrategy.DIRECT_COORDINATE,
             target_coordinate=target_coordinate,
@@ -1123,7 +1123,7 @@ class NavigationPlan:
         selection_report_digest: str | None = None,
         operation_id: str = "mailcpu.observed-orbit.realize",
     ) -> "NavigationPlan":
-        """Create a plan that searches the observed orbit for a target value."""
+        """Mathematics: create a plan that searches the observed orbit for a target value."""
         return cls(
             NavigationStrategy.INVERSE_VALUE,
             target_value=target_value,
@@ -1133,7 +1133,7 @@ class NavigationPlan:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the navigation strategy, target, and evidence bindings."""
+        """Mathematics: serialize the navigation strategy, target, and evidence bindings."""
         return {
             "schema": "mailcpu.navigation-plan.v1",
             "strategy": self.strategy.value,
@@ -1210,7 +1210,7 @@ class VerifiedGroundRealization:
         return True
 
     def identity_payload(self) -> dict[str, Any]:
-        """Build the canonical identity payload for a hypervisor-authorized ground realization."""
+        """Mathematics: build the canonical identity payload for a hypervisor-authorized ground realization."""
         read_receipt = self.navigation.projection.read_receipt
         return {
             "schema": "mailcpu.verified-ground-realization.v1",
@@ -1241,7 +1241,7 @@ class VerifiedGroundRealization:
         return _digest(self.identity_payload(), "verified Ground realization")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the verified realization with navigation, observer, and receipt evidence."""
+        """Mathematics: serialize the verified realization with navigation, observer, and receipt evidence."""
         payload = self.identity_payload()
         payload["navigation"] = self.navigation.to_dict()
         payload["observer_contract"] = self.observer_contract.to_dict()
@@ -1569,7 +1569,7 @@ class VerifiedComposedGroundRealization:
         return True
 
     def identity_payload(self) -> dict[str, Any]:
-        """Build the canonical identity payload for a composed realization and selected candidate."""
+        """Mathematics: build the canonical identity payload for a composed realization and selected candidate."""
         return {
             "schema": "mailcpu.verified-composed-ground-realization.v1",
             "hypervisor": {
@@ -1605,7 +1605,7 @@ class VerifiedComposedGroundRealization:
         return _digest(self.identity_payload(), "verified composed Ground realization")
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the composed realization with its observer receipt and canonical digest."""
+        """Mathematics: serialize the composed realization with its observer receipt and canonical digest."""
         return {
             **self.identity_payload(),
             "navigation": self.navigation.to_dict(),
@@ -1638,7 +1638,7 @@ class VerifiedComposedGroundRealizer:
         observer_time_frame: TemporalFrame | None = None,
         host_actor_id: str = "local-host",
     ) -> VerifiedComposedGroundRealization:
-        """Execute a composed ground realization through the receiver-local hypervisor and observer."""
+        """Mathematics: execute a composed ground realization through the receiver-local hypervisor and observer."""
         if not isinstance(operating_system, HeadlessOS):
             raise StateSpacePipelineError("composed realization requires a HeadlessOS receiver")
         if operating_system.structural_memory is not self.registry:
