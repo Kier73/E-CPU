@@ -15,6 +15,7 @@ import base64
 from dataclasses import dataclass
 from hashlib import sha1, sha256
 import json
+import os
 import re
 from typing import Any, Callable, Mapping
 from urllib.error import HTTPError, URLError
@@ -211,6 +212,9 @@ def fetch_https_observation(url: str, condition: str | None = None, *,
     if condition is not None and not _valid_etag(condition):
         raise InternetGroundRefused("conditional request has invalid validator")
     headers = dict(_GITHUB_HEADERS)
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     if condition is not None:
         headers["If-None-Match"] = condition
     opener = build_opener(_NoRedirect, HTTPSHandler())
