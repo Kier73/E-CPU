@@ -1716,8 +1716,21 @@ class ComputationalFabricDataflowBinaryDispatcher:
         else:
             with self.timing_probe.measure("origin_round_trip", correlation_id=request.digest):
                 hop_receipt = client.forward(envelope, self.directory)
-        if not isinstance(hop_receipt, ComputationalFabricHopReceipt) or not hop_receipt.succeeded:
-            raise OperationNativeDataflowError("fabric forwarding did not commit a successful terminal execution")
+        if not isinstance(hop_receipt, ComputationalFabricHopReceipt):
+            raise OperationNativeDataflowError(
+                "fabric forwarding returned no typed ComputationalFabricHopReceipt"
+            )
+        if not hop_receipt.succeeded:
+            terminal = hop_receipt
+            while terminal.downstream is not None:
+                terminal = terminal.downstream
+            outcome = terminal.terminal_execution or {}
+            reason = outcome.get("reason") or outcome.get("refusal_reason") or outcome.get("status")
+            raise OperationNativeDataflowError(
+                "fabric forwarding did not commit a successful terminal execution "
+                f"(terminal_peer={terminal.peer_id!r}, status={terminal.status!r}, "
+                f"reason={reason!r}, outcome_keys={sorted(outcome)})"
+            )
         if hop_receipt.operation_digest != envelope.operation_digest:
             raise OperationNativeDataflowError("forwarding receipt belongs to a different semantic operation")
         terminal = hop_receipt
