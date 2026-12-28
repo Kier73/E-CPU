@@ -2,9 +2,7 @@
 
 ## Origin and objective
 
-This integration is derived from three peer explorations supplied as
-`orbit_leap.py`, `bm_lift.py`, and `ec_probes.py`. The peer algorithms were
-adapted to E-CPU's typed MailCPU instruction model and verification practices.
+This integration is derived from three peer explorations supplied during the original research round. Their source files (`orbit_leap.py`, `bm_lift.py`, and `ec_probes.py`) are not retained in the current connected repository snapshot, so the source-side experiment cannot be independently reproduced from this repository alone. The adapted E-CPU implementation and tests below are the reproducible artifacts.
 
 The new path connects **native instruction transitions → symbolic structural
 Ground → exact orbit navigation** and, separately, **observed transitions →
@@ -148,8 +146,7 @@ an exact-rational bit-cost gate.
 
 ## C. Adversarial peer probes
 
-Source: `ec_probes.py`. Results from its interpreter P1–P3, P5, P8–P10
-probes were integrated into the earlier interpreter audit
+The supplied peer interpreter's P1–P3, P5, P8–P10 probe results were integrated into the earlier interpreter audit
 (`docs/AUDIT_001_INTERPRETER_QUORUM.md` and existing conformance tests).
 
 The still-open journal and resource findings are represented as
