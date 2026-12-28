@@ -50,7 +50,7 @@ The repair is qualified only if:
 - Boolean and float current-state coordinates are **refused** even when numerically equal to allowed integers;
 - the existing complete NCB-003 checks and NCB-004 source-generated development regressions remain green, including correct refusal of mathematically valid but locally unsupported resource capacity.
 
-The CI runner separately checks out exactly the original NCP-002 producer source and provides the E-CPU implementation under test. It runs Linux/Windows Python 3.11/3.13 and retains per-host `ncb005-repair-evidence.json` with minimized source mutation path, source hashes, admitted/refused status, native regression receipts and measured local elapsed time. A content hash binds the resulting **report bytes**, not the identity of the host or the authenticity of physical observations.
+The CI runner separately checks out exactly the original NCP-002 producer source and provides the E-CPU implementation under test. It runs Linux/Windows Python 3.11/3.13 and retains per-host ncb005-repair-evidence.json with minimized source mutation path, source hashes, admitted/refused status, native regression receipts and measured local elapsed time. A content hash binds the resulting **report bytes**, not the identity of the host or the authenticity of physical observations.
 
 ## Reproduction
 
