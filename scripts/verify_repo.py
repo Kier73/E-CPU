@@ -24,8 +24,6 @@ Defined terms follow docs/GLOSSARY.md.
 from __future__ import annotations
 
 import argparse
-import builtins
-import io
 import inspect
 import re
 import subprocess
