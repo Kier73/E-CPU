@@ -12,7 +12,7 @@ substitute for the main specification matrix.
 | Gate | Verified original failure | Action |
 | --- | --- | --- |
 | Test collection | `numpy` absent in two NumPy-using test modules | Add explicit NumPy dev dependency; install the declared dev extra in the matrix |
-| Test collection | `vgi.transitions` absent from VGI checkout pinned at `43289a5` | Advance the explicit dependency commit to `7a3c4a3`, which contains `vgi/transitions.py` and `vgi/partial_attention.py` |
+| Test collection | `vgi.transitions` absent from VGI checkout pinned at `43289a5` | Advance the explicit dependency commit to `7a3c4a3`; the current E-CPU VGI pin is `8570ab984d3c70b3e1d70074f70737f680399ffd`, which contains [`transitions.py`](https://github.com/Kier73/Virtual-Ground-Interpreter/blob/8570ab984d3c70b3e1d70074f70737f680399ffd/virtual_ground_interpreter/vgi/transitions.py) and [`partial_attention.py`](https://github.com/Kier73/Virtual-Ground-Interpreter/blob/8570ab984d3c70b3e1d70074f70737f680399ffd/virtual_ground_interpreter/vgi/partial_attention.py) |
 | Invariant registry | 279 unresolved invariant/docstring entries | Existing contract debt; do not bypass the invariant scan |
 | Repository conformance | 564 docstring, 279 invariant, 52 link, and 5 credential-pattern findings (900 total) | Keep independent scanner failures visible; triage and repair in follow-up scoped changes |
 
@@ -28,7 +28,7 @@ the failing main specification matrix.
 
 At the audited revision, `mailcpu/__init__.py` has 861 unique imported public
 names and 861 entries in `__all__`, with equal sets. This proves a **structural
-registry alignment only**. The added `test_public_exports_contract.py`
+registry alignment only**. The added `tests/test_public_exports_contract.py`
 goes further by comparing each imported implementation object to the publicly
 exposed object. It deliberately does not claim behavioral correctness, typed
 admission, authority enforcement or source attestation for every symbol.
