@@ -82,7 +82,7 @@ class OperationTimingSample:
         return self.started.elapsed_until(self.ended)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the sample's clock, causal stamps, and elapsed duration."""
+        """Mathematics: serialize the sample's clock, causal stamps, and elapsed duration."""
         return {
             "phase": self.phase,
             "actor_id": self.actor_id,
@@ -130,7 +130,7 @@ class OperationTimingProbe:
         self._lock = threading.RLock()
 
     def start(self, phase: str, *, correlation_id: str | None = None) -> OperationTimingToken:
-        """Start a named timing phase and emit its causal start stamp."""
+        """Mathematics: start a named timing phase and emit its causal start stamp."""
         if not isinstance(phase, str) or _PHASE.fullmatch(phase) is None:
             raise OperationTimingError("phase name is invalid")
         if correlation_id is not None and (
@@ -144,7 +144,7 @@ class OperationTimingProbe:
         return OperationTimingToken(phase, correlation_id, started, causal_start)
 
     def finish(self, token: OperationTimingToken) -> OperationTimingSample:
-        """Close a timing token and emit its monotonic and causal end readings."""
+        """Mathematics: close a timing token and emit its monotonic and causal end readings."""
         if not isinstance(token, OperationTimingToken):
             raise OperationTimingError("finish requires an OperationTimingToken")
         if token.started.actor_id != self.actor_id:
@@ -222,7 +222,7 @@ class OperationTimingProbe:
         return self._summarize(self.samples)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize captured samples and their per-phase timing summary."""
+        """Mathematics: serialize captured samples and their per-phase timing summary."""
         with self._lock:
             samples = tuple(self._samples)
         return {
