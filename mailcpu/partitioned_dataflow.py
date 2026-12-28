@@ -290,7 +290,7 @@ class BinaryFrontierReassignmentIntent:
         return self.replacement_partition.request.digest
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the requested partition reassignment and its failure-evidence binding."""
+        """Mathematics: serialize the requested partition reassignment and its failure-evidence binding."""
         return {
             "schema": "mailcpu.binary-frontier-reassignment-intent.v1",
             "previous_partition": self.previous_partition.to_dict(),
@@ -302,7 +302,7 @@ class BinaryFrontierReassignmentIntent:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "BinaryFrontierReassignmentIntent":
-        """Restore an intent only after validating its schema and nested partition values."""
+        """Mathematics: restore an intent only after validating its schema and nested partition values."""
         expected = {
             "schema", "previous_partition", "replacement_partition",
             "claim_id", "expected_epoch", "failure_evidence_digest",
@@ -402,7 +402,7 @@ class BinaryFrontierPartitionReassignment:
         return canonical_value_digest(self.to_dict())
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the parent reassignment, child claim bundle, and failure evidence."""
+        """Mathematics: serialize the parent reassignment, child claim bundle, and failure evidence."""
         return {
             "schema": "mailcpu.binary-frontier-partition-reassignment.v1",
             "previous_partition": self.previous_partition.to_dict(),
@@ -413,7 +413,7 @@ class BinaryFrontierPartitionReassignment:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "BinaryFrontierPartitionReassignment":
-        """Restore a reassignment after validating its typed child claims and schema."""
+        """Mathematics: restore a reassignment after validating its typed child claims and schema."""
         expected = {
             "schema", "previous_partition", "replacement_partition",
             "claim_bundle", "failure_evidence_digest",
