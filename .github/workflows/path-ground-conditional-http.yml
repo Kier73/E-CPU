@@ -55,6 +55,8 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install -e ".[dev]"
       - name: Pinned main commit remote 200/304/200 plus raw and Git blob independent reads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
