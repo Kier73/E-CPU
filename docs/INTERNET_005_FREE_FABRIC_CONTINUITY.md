@@ -90,7 +90,7 @@ The stored checkpoint contains:
 }
 ```
 
-The exact repository path is `state/internet005-checkpoint.json` on branch
+The exact repository path is [state/internet005-checkpoint.json](https://github.com/Kier73/E-CPU/blob/research/internet-005-state/state/internet005-checkpoint.json) on branch
 `research/internet-005-state`. This branch is isolated from `main` and
 holds bounded checkpoint data rather than changes to production code.
 
