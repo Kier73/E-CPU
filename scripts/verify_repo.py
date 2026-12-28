@@ -163,7 +163,10 @@ def check_links() -> Findings:
                 if target.startswith(("http://", "https://")):
                     continue
                 resolved = _resolve_reference(path, target)
-                if resolved is not None and not resolved.exists():
+                # A bare filename in inline code is not an unambiguous repository
+                # link unless it resolves in a canonical local source directory.
+                # Explicit relative paths remain strict and must resolve.
+                if resolved is not None and not resolved.exists() and "/" in target:
                     findings.add(path, line_number, target, "link target does not exist")
     return findings
 
@@ -172,6 +175,16 @@ def _resolve_reference(source: Path, target: str) -> Path | None:
     """Mathematics: resolve `target` over the candidate set `{ROOT/target, source.parent/target, DOCS/target}`, returning the first candidate that exists and otherwise the repository-root candidate."""
 
     candidates = [ROOT / target, source.parent / target, DOCS / target]
+    if "/" not in target:
+        if target.endswith(".py"):
+            candidates.extend([
+                PACKAGE / target,
+                ROOT / "tests" / target,
+                ROOT / "scripts" / target,
+                ROOT / "examples" / target,
+            ])
+        elif target.endswith((".yml", ".yaml")):
+            candidates.append(ROOT / ".github" / "workflows" / target)
     for candidate in candidates:
         if candidate.exists():
             return candidate
