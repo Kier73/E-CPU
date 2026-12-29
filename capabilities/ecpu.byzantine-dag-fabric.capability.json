@@ -1,0 +1,234 @@
+{
+  "compatibility": {
+    "envelope_schema": "vl.capability-envelope.v1",
+    "platforms": [
+      "windows",
+      "linux",
+      "darwin"
+    ],
+    "python": ">=3.11"
+  },
+  "dependencies": [
+    {
+      "identity": "ecpu.sheaf-belnap-quorum-verifier",
+      "version_constraint": ">=1.0.0,<2.0.0"
+    },
+    {
+      "identity": "filevisor.range-bus-session",
+      "optional": true,
+      "version_constraint": ">=1.0.0,<2.0.0"
+    }
+  ],
+  "executable_artifacts": [
+    {
+      "entrypoint": "mailcpu.byzantine_dag_fabric:execute_byzantine_dag_capability",
+      "id": "byzantine_dag_fabric_callable",
+      "kind": "python_callable",
+      "path": "mailcpu/byzantine_dag_fabric.py",
+      "pythonpath": [
+        "."
+      ],
+      "sha256": "fd5e8770e9abf60e22ae337cda61929378b85b48964345192be1f94ca30b59e6"
+    }
+  ],
+  "identity": "ecpu.byzantine-dag-fabric",
+  "input_contract": {
+    "properties": {
+      "quorum_size": {
+        "minimum": 2,
+        "type": "integer"
+      },
+      "resource_size_bytes": {
+        "minimum": 16384,
+        "type": "integer"
+      },
+      "rpc_timeout_seconds": {
+        "maximum": 10.0,
+        "minimum": 0.05,
+        "type": "number"
+      },
+      "slice_bytes": {
+        "minimum": 128,
+        "type": "integer"
+      }
+    },
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "intention": {
+    "domain": "distributed-addressable-compute",
+    "goal": "Execute a Byzantine-resilient NavigableComputationDAG over live FileVisor HTTP-206 partial byte slices with per-node vl.capability-execution-receipt.v1 seals, sheaf H^1 isolation, Belnap-Dunn CONFLICT-vs-NEITHER quarantine, and automatic honest quorum rerouting.",
+    "operations": [
+      "execute_byzantine_dag",
+      "quarantine_byzantine_peers",
+      "reroute_honest_quorum",
+      "verify_byzantine_audit_receipt"
+    ],
+    "tags": [
+      "e-cpu",
+      "filevisor",
+      "http-206",
+      "computation-dag",
+      "byzantine",
+      "sheaf-h1",
+      "belnap-dunn",
+      "quorum-routing",
+      "headless-os"
+    ]
+  },
+  "invariants": [
+    {
+      "description": "Byzantine DAG audit receipt verified independently",
+      "field": "status",
+      "id": "inv.status_verified",
+      "op": "eq",
+      "value": "verified"
+    },
+    {
+      "description": "Audit verification returned True",
+      "field": "audit_verified",
+      "id": "inv.audit_verified_true",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "description": "Every stage in NavigableComputationDAG committed cleanly",
+      "field": "dag_complete",
+      "id": "inv.dag_complete_true",
+      "op": "eq",
+      "value": true
+    },
+    {
+      "description": "Distributed DAG observed strictly fewer bytes than total remote object size",
+      "field": "total_bytes_observed",
+      "id": "inv.partial_observation_strict",
+      "op": "field_lt_field",
+      "other_field": "total_resource_bytes"
+    },
+    {
+      "description": "Audit receipt SHA-256 is a lowercase 64-hex digest",
+      "field": "audit_receipt_sha256",
+      "id": "inv.audit_digest_sha256",
+      "op": "sha256_hex"
+    },
+    "Quarantines ONLY Byzantine CONFLICT peers; silent NEITHER peers are never conflated into quarantine"
+  ],
+  "output_contract": {
+    "properties": {
+      "audit_receipt_sha256": {
+        "max_length": 64,
+        "min_length": 64,
+        "type": "string"
+      },
+      "audit_verified": {
+        "type": "boolean"
+      },
+      "byzantine_detection_latencies_ms": {
+        "type": "object"
+      },
+      "dag_complete": {
+        "type": "boolean"
+      },
+      "dag_digest": {
+        "max_length": 64,
+        "min_length": 64,
+        "type": "string"
+      },
+      "honest_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "observation_ratio": {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "quarantined_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "reroute_count": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "schema": {
+        "enum": [
+          "mailcpu.byzantine-dag-audit-receipt.v1"
+        ],
+        "type": "string"
+      },
+      "stalled_neither_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "status": {
+        "enum": [
+          "verified"
+        ],
+        "type": "string"
+      },
+      "total_bytes_observed": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "total_elapsed_ms": {
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "total_resource_bytes": {
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "schema",
+      "status",
+      "audit_verified",
+      "dag_digest",
+      "dag_complete",
+      "audit_receipt_sha256",
+      "total_bytes_observed",
+      "total_resource_bytes",
+      "observation_ratio",
+      "quarantined_peers",
+      "stalled_neither_peers",
+      "honest_peers",
+      "reroute_count",
+      "total_elapsed_ms",
+      "byzantine_detection_latencies_ms"
+    ],
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "provenance": {
+    "author": "Kier73 <kier73research@gmail.com>",
+    "created_at": "2026-12-29T16:10:00Z",
+    "digest_algorithm": "sha256",
+    "envelope_sha256": "3a7f33affe45e5ce776d1dda6f48133393996561d1614a0d1857886c4c1d648c",
+    "producer": "E-CPU"
+  },
+  "resource_requirements": {
+    "deterministic": true,
+    "max_bytes_transferred": 16777216,
+    "max_memory_bytes": 67108864,
+    "max_wall_seconds": 30,
+    "network_policy": "loopback_only"
+  },
+  "schema": "vl.capability-envelope.v1",
+  "source_repository": "E-CPU",
+  "source_revision": "8816b14a7cf61aa23ab5b0f16c3778f33be5dd20",
+  "verification_evidence": {
+    "failed_count": 0,
+    "passed": true,
+    "protocol": "NavigableComputationDAG + FileVisor HTTP-206 + Sheaf H^1 + Belnap-Dunn + HeadlessOS",
+    "status": "verified",
+    "suite": "tests/test_byzantine_dag_fabric.py"
+  },
+  "version": "1.0.0"
+}

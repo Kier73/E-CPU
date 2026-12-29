@@ -1,0 +1,174 @@
+{
+  "compatibility": {
+    "envelope_schema": "vl.capability-envelope.v1",
+    "platforms": [
+      "windows",
+      "linux",
+      "darwin"
+    ],
+    "python": ">=3.11"
+  },
+  "dependencies": [],
+  "executable_artifacts": [
+    {
+      "entrypoint": "mailcpu.byzantine_dag_fabric:execute_sheaf_belnap_verifier_capability",
+      "id": "sheaf_belnap_verifier_callable",
+      "kind": "python_callable",
+      "path": "mailcpu/byzantine_dag_fabric.py",
+      "pythonpath": [
+        "."
+      ],
+      "sha256": "fd5e8770e9abf60e22ae337cda61929378b85b48964345192be1f94ca30b59e6"
+    }
+  ],
+  "identity": "ecpu.sheaf-belnap-quorum-verifier",
+  "input_contract": {
+    "properties": {
+      "expected_anchor_vector": {
+        "type": "array"
+      },
+      "peer_vectors": {
+        "type": "object"
+      },
+      "quorum_size": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "refuted_peers": {
+        "type": "object"
+      },
+      "silent_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "peer_vectors"
+    ],
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "intention": {
+    "domain": "byzantine-sheaf-consensus",
+    "goal": "Verify distributed peer observations using exact-Q cellular sheaf H^1 Fredholm dual 1-cocycle obstructions and lossless 4-valued Belnap-Dunn CONFLICT vs NEITHER fault classification.",
+    "operations": [
+      "solve_exact_q_sheaf",
+      "isolate_byzantine_peers",
+      "classify_belnap_evidence",
+      "verify_fredholm_witness"
+    ],
+    "tags": [
+      "e-cpu",
+      "sheaf-cohomology",
+      "h1-obstruction",
+      "fredholm-witness",
+      "belnap-dunn",
+      "byzantine-fault-tolerance",
+      "exact-q"
+    ]
+  },
+  "invariants": [
+    {
+      "description": "Sheaf-Belnap verification completed cleanly",
+      "field": "status",
+      "id": "inv.status_verified",
+      "op": "eq",
+      "value": "verified"
+    },
+    {
+      "description": "Diagnosis digest is a lowercase 64-hex SHA-256",
+      "field": "diagnosis_sha256",
+      "id": "inv.diagnosis_sha256",
+      "op": "sha256_hex"
+    },
+    "Zero-float exact Q augmented RREF on [delta^0 | I | c] with O(N_1) verified Fredholm 1-cocycle witnesses",
+    "Lossless Belnap-Dunn separation: silent NEITHER peers are never conflated with Byzantine CONFLICT peers"
+  ],
+  "output_contract": {
+    "properties": {
+      "byzantine_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "consistent_all_respondents": {
+        "type": "boolean"
+      },
+      "diagnosis": {
+        "type": "object"
+      },
+      "diagnosis_sha256": {
+        "max_length": 64,
+        "min_length": 64,
+        "type": "string"
+      },
+      "honest_quorum_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "quorum_reached": {
+        "type": "boolean"
+      },
+      "schema": {
+        "enum": [
+          "mailcpu.sheaf-belnap-diagnosis.v1"
+        ],
+        "type": "string"
+      },
+      "silent_neither_peers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "status": {
+        "enum": [
+          "verified"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema",
+      "status",
+      "quorum_reached",
+      "consistent_all_respondents",
+      "honest_quorum_peers",
+      "byzantine_peers",
+      "silent_neither_peers",
+      "diagnosis_sha256",
+      "diagnosis"
+    ],
+    "schema": "vl.contract.v1",
+    "type": "object"
+  },
+  "provenance": {
+    "author": "Kier73 <kier73research@gmail.com>",
+    "created_at": "2026-12-29T16:10:00Z",
+    "digest_algorithm": "sha256",
+    "envelope_sha256": "9211b1143d1b1450704309cbc0bdb19c5e6d17bee60531240c6ab45ba5c1e83e",
+    "producer": "E-CPU"
+  },
+  "resource_requirements": {
+    "deterministic": true,
+    "max_memory_bytes": 16777216,
+    "max_wall_seconds": 15,
+    "network_policy": "none"
+  },
+  "schema": "vl.capability-envelope.v1",
+  "source_repository": "E-CPU",
+  "source_revision": "8816b14a7cf61aa23ab5b0f16c3778f33be5dd20",
+  "verification_evidence": {
+    "failed_count": 0,
+    "passed": true,
+    "protocol": "Exact-Q Augmented RREF Fredholm Alternative + Lossless 4-Valued Belnap-Dunn Bilattice",
+    "status": "verified",
+    "suite": "tests/test_byzantine_dag_fabric.py"
+  },
+  "version": "1.0.0"
+}
