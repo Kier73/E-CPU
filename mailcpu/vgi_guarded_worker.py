@@ -98,9 +98,12 @@ def execute_one_shot(payload: Mapping[str, object]) -> dict[str, object]:
         budget=VirtualBudget(max_energy=4_194_304, max_bytes=1_048_576, max_virtual_ticks=1000),
         logical_time=logical_time, eligible_nodes=(NODE,), max_hops=2,
     )
+    # The request sequence and event logical time are both coordinates of
+    # the workload's declared logical cut. Advancing either independently
+    # creates an event that the receiver correctly rejects as a different cut.
     decision = runtime.execute_operator(
         machine, receiver_pid, "vgi-guarded-controller", "vgi-guarded-channel",
-        logical_time + 1, logical_time + 1, workload, VGI_GUARDED_OPERATOR_ID,
+        logical_time, logical_time, workload, VGI_GUARDED_OPERATOR_ID,
     )
     if decision.action is not HypervisorAction.ALLOW or decision.executed is not True:
         raise RuntimeError("E-CPU Hypervisor did not authorize VGI execution")
