@@ -153,7 +153,7 @@
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "9211b1143d1b1450704309cbc0bdb19c5e6d17bee60531240c6ab45ba5c1e83e",
+    "envelope_sha256": "b15d35a0d4e3fd699bd9a95e99d723e271418dd4b49428a0daba6684c1e68991",
     "producer": "E-CPU"
   },
   "resource_requirements": {
