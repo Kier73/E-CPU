@@ -28,8 +28,8 @@ def _packet(src_ip: bytes, dst_ip: bytes, src_port: int, dst_port: int, flags: i
     return bytes(packet)
 
 
-def test_host_socket_access_is_confined_to_external_transport() -> None:
-    """Mathematics: the host-socket import set is exactly the explicit external transport boundary, while semantic network modules remain socket-free."""
+def test_host_socket_access_is_confined_to_transport_and_native_observation_boundaries() -> None:
+    """Mathematics: direct host-socket imports are limited to enumerated transport and native-observation boundaries; semantic network modules remain socket-free."""
 
     package = Path(mailcpu.__file__).resolve().parent
     offenders: list[str] = []
@@ -46,9 +46,18 @@ def test_host_socket_access_is_confined_to_external_transport() -> None:
                 offenders.append(f"{module_path.name}:{node.lineno}")
     assert offenders
     assert {Path(item.split(":", 1)[0]).name for item in offenders} == {
+        # Authenticated transport and its placement substrate.
         "socket_transport.py",
         "mtls_transport.py",
         "federated_placement.py",
+        # Explicit native observation/retention boundaries. These modules
+        # observe or serve OS-owned sockets; semantic operators stay socket-free.
+        "bootstrap_retention.py",
+        "effect_receiver_service.py",
+        "ip_router_path_ground.py",
+        "loopback_truth_fabric.py",
+        "path_ground_probe.py",
+        "udp_path_projection_ground.py",
     }
 
 
