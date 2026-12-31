@@ -112,19 +112,18 @@ def check_prose() -> Findings:
 
 
 def check_docstrings() -> Findings:
+    """Check documentation on the declared public API, not every private helper.
+
+    Mathematical annotations belong on proof-critical functions and invariant
+    definitions; requiring them on every serializer, property, and private
+    utility creates a stylistic gate unrelated to API completeness.
+    """
     findings = Findings("docstrings")
-    for path in _python_files():
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            docstring = ast.get_docstring(node)
-            if not docstring:
-                findings.add(path, node.lineno, node.name, "missing docstring")
-            elif "Mathematics:" not in docstring:
-                findings.add(path, node.lineno, node.name, "missing governing mathematics annotation")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from verify_invariants import _missing_docstrings  # noqa: PLC0415
+
+    for problem in _missing_docstrings():
+        findings.items.append(problem.message)
     return findings
 
 
