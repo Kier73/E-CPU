@@ -87,6 +87,7 @@ class MonoidTransfer:
 
     @classmethod
     def fsm(cls, table: Sequence[int]) -> MonoidTransfer:
+        """Construct a finite-state-machine transfer from its transition data."""
         tbl = tuple(int(q) for q in table)
         n = len(tbl)
         if n == 0 or any(q < 0 or q >= n for q in tbl):
@@ -100,6 +101,7 @@ class MonoidTransfer:
         bias: Sequence[int],
         modulus: int,
     ) -> MonoidTransfer:
+        """Construct a modular affine transfer."""
         mod = int(modulus)
         if mod <= 0:
             raise MonoidAdmissionError(f"Modulus must be positive, got {mod}")
@@ -112,6 +114,7 @@ class MonoidTransfer:
 
     @classmethod
     def tropical(cls, matrix: Sequence[Sequence[int]]) -> MonoidTransfer:
+        """Construct a tropical-semiring transfer."""
         mat = tuple(tuple(int(v) for v in row) for row in matrix)
         d = len(mat)
         if d == 0 or any(len(r) != d for r in mat):
@@ -145,6 +148,7 @@ class MonoidTransfer:
         raise MonoidAdmissionError(f"Unsupported monoid kind: {right.kind}")
 
     def apply(self, state: Sequence[int]) -> tuple[int, ...]:
+        """Apply this transfer to the supplied state."""
         if self.kind == "FSM":
             if len(state) != 1:
                 raise MonoidAdmissionError("FSM state must be a 1-tuple")
@@ -166,6 +170,7 @@ class MonoidTransfer:
         raise MonoidAdmissionError(f"Unsupported monoid kind: {self.kind}")
 
     def canonical_digest(self) -> str:
+        """Return the canonical digest of this transfer."""
         payload = {
             "bias": list(self.bias),
             "fsm_table": list(self.fsm_table),
@@ -205,12 +210,14 @@ class MonoidPrefixSegmentTree:
         return MonoidTransfer.compose(right, left)
 
     def total_transfer(self) -> MonoidTransfer:
+        """Return the composed transfer for the complete segment tree."""
         root = self.tree[1]
         if root is None:
             raise MonoidAdmissionError("Empty segment tree root")
         return root
 
     def update_leaf(self, leaf_idx: int, transfer: MonoidTransfer) -> int:
+        """Update one leaf transfer and recompute the affected ancestors."""
         if leaf_idx < 0 or leaf_idx >= self.num_leaves:
             raise IndexError(f"Leaf index {leaf_idx} out of range [0, {self.num_leaves})")
         pos = self.size + leaf_idx
@@ -288,6 +295,7 @@ class IncrementalMonoidTape:
         return acc
 
     def evaluate(self, initial_state: Sequence[int]) -> tuple[int, ...]:
+        """Evaluate the accumulated transfer represented by the current tape."""
         return self.segtree.total_transfer().apply(initial_state)
 
     def edit_symbol(self, tape_index: int, new_symbol: int) -> int:
