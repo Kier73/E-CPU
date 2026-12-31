@@ -118,14 +118,14 @@ class NativeInternetGraphTests(unittest.TestCase):
             self.observe()
 
     def test_wrong_outside_pin_refused_before_network(self):
-        raw=(ROOT/'reports/internet_002_graph.json').read_bytes()
+        raw=(ROOT/'reports/internet_native_ground/internet_002_graph.json').read_bytes()
         with self.assertRaisesRegex(InternetGraphRefused,'outside pin'):
             pinned_manifest(raw,expected_sha256='0'*64)
         with self.assertRaisesRegex(InternetGraphRefused,'outside pin'):
             observe_remote_graph(self.records.__getitem__,self.spec,manifest_sha256='a'*64)
 
     def test_noncanonical_json_and_duplicate_keys_refused(self):
-        raw=(ROOT/'reports/internet_002_graph.json').read_bytes()
+        raw=(ROOT/'reports/internet_native_ground/internet_002_graph.json').read_bytes()
         bad=b' '+raw
         with self.assertRaisesRegex(InternetGraphRefused,'canonical'):
             pinned_manifest(bad,expected_sha256=sha256(bad).hexdigest())
