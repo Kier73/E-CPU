@@ -82,6 +82,7 @@ class OperationTimingSample:
         return self.started.elapsed_until(self.ended)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "phase": self.phase,
             "actor_id": self.actor_id,
@@ -129,6 +130,7 @@ class OperationTimingProbe:
         self._lock = threading.RLock()
 
     def start(self, phase: str, *, correlation_id: str | None = None) -> OperationTimingToken:
+        """Start a timing interval and return its correlation token."""
         if not isinstance(phase, str) or _PHASE.fullmatch(phase) is None:
             raise OperationTimingError("phase name is invalid")
         if correlation_id is not None and (
@@ -142,6 +144,7 @@ class OperationTimingProbe:
         return OperationTimingToken(phase, correlation_id, started, causal_start)
 
     def finish(self, token: OperationTimingToken) -> OperationTimingSample:
+        """Finish the interval identified by token and record its measured sample."""
         if not isinstance(token, OperationTimingToken):
             raise OperationTimingError("finish requires an OperationTimingToken")
         if token.started.actor_id != self.actor_id:
@@ -183,6 +186,7 @@ class OperationTimingProbe:
 
     @property
     def samples(self) -> tuple[OperationTimingSample, ...]:
+        """Return an immutable snapshot of the timing samples collected so far."""
         with self._lock:
             return tuple(self._samples)
 
@@ -219,6 +223,7 @@ class OperationTimingProbe:
         return self._summarize(self.samples)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         with self._lock:
             samples = tuple(self._samples)
         return {
