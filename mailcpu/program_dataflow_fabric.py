@@ -1768,8 +1768,8 @@ class ComputationalFabricDataflowBinaryDispatcher:
         effect = execution["effect"]
         if (
             effect.get("kind") != "virtual_layer.operator_result"
-            or effect.get("workload_id") != workload.workload_id
-            or effect.get("workload_digest") != workload.digest
+            or effect.get("workload_id") != address.workload.workload_id
+            or effect.get("workload_digest") != address.workload.digest
             or effect.get("operator_id") != self.operator_spec.operator_id
             or effect.get("operator_version") != self.operator_spec.version
             or effect.get("operator_contract_digest") != self.operator_spec.digest
