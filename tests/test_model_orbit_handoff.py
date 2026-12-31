@@ -73,6 +73,11 @@ def setup():
 
 
 def emit(binding,hidden,state_store, *, parent=None):
+    # PyTorch is an optional independent numerical oracle, not a runtime
+    # dependency of the NumPy realizer. The HFG-002 workflow installs PyTorch
+    # and exercises the real pretrained-weight path; ordinary CI skips only
+    # these oracle-dependent unit cases when that optional package is absent.
+    pytest.importorskip("torch", reason="independent PyTorch oracle is exercised by the HFG-002 workflow")
     # Unit-level issuer fixture. Actual native Hypervisor receipt is separately
     # REQUIRED by the GH workflow integration test; this synthetic receipt is
     # not claimed to be a proof of native E-CPU authorization.
