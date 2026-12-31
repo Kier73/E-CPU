@@ -10,6 +10,8 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
+pytest.importorskip("torch")
+
 from mailcpu.hf_model_ground import HFModelGround, HFR_SCHEMA
 from mailcpu.hf_layer_realization import (_required_weights, LayerWeightGround,
     LayerRealizationRefused, realize_attention, realize_mlp, reference_torch,
