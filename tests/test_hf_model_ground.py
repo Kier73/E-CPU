@@ -211,7 +211,7 @@ def test_native_ecpu_dag_is_a_description_not_an_execution():
     dag=m.layer(0).compile_ecpu_dag()
     assert len(dag.nodes)==len(m.layer(0).steps())
     assert len(dag.ready_nodes())==1
-    assert not dag.is_complete()
+    assert not dag.is_complete
     assert dag.committed_nodes==()
     assert m.start().compile_ecpu_dag().ready_nodes()
     assert m.finish().compile_ecpu_dag().ready_nodes()
