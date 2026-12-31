@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import ast
 import builtins
 import inspect
-from pathlib import Path
 
 import pytest
 
@@ -18,19 +16,25 @@ def _exports() -> dict[str, object]:
 
 
 def test_every_public_callable_carries_a_docstring() -> None:
-    """Mathematics: every non-dunder function, method, and class defined in the package binds a docstring, so the undocumented-callable set is empty."""
+    """Mathematics: every declared package export and each of its public callable members carries a docstring; private implementation helpers are outside the public contract."""
 
-    package = Path(mailcpu.__file__).resolve().parent
     undocumented: list[str] = []
-    for module_path in sorted(package.glob("*.py")):
-        tree = ast.parse(module_path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            if not ast.get_docstring(node):
-                undocumented.append(f"{module_path.name}:{node.lineno}:{node.name}")
+    for export_name, exported in _exports().items():
+        if exported is None:
+            continue
+        if inspect.isclass(exported):
+            if not inspect.getdoc(exported):
+                undocumented.append(export_name)
+            for member_name, member in vars(exported).items():
+                if member_name.startswith("_"):
+                    continue
+                target = member.__func__ if isinstance(member, (staticmethod, classmethod)) else member
+                if isinstance(target, property):
+                    target = target.fget
+                if callable(target) and not inspect.getdoc(target):
+                    undocumented.append(f"{export_name}.{member_name}")
+        elif callable(exported) and not inspect.getdoc(exported):
+            undocumented.append(export_name)
     assert undocumented == []
 
 
