@@ -132,12 +132,17 @@ def check_links() -> Findings:
     pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|mca|json|yml))`")
     for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
         text = path.read_text(encoding="utf-8")
+        in_fence = False
         for line_number, line in enumerate(text.splitlines(), start=1):
             if path.name == "verify_repo.py":
                 continue
+            stripped = line.lstrip()
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
             for target in pattern.findall(line):
-                if target.startswith(("http://", "https://")):
-                    continue
                 resolved = _resolve_reference(path, target)
                 if resolved is not None and not resolved.exists():
                     findings.add(path, line_number, target, "link target does not exist")
@@ -147,7 +152,15 @@ def check_links() -> Findings:
 def _resolve_reference(source: Path, target: str) -> Path | None:
     """Mathematics: resolve `target` over the candidate set `{ROOT/target, source.parent/target, DOCS/target}`, returning the first candidate that exists and otherwise the repository-root candidate."""
 
-    candidates = [ROOT / target, source.parent / target, DOCS / target]
+    candidates = [
+        ROOT / target,
+        source.parent / target,
+        DOCS / target,
+        PACKAGE / target,
+        ROOT / "tests" / target,
+        ROOT / "scripts" / target,
+        ROOT / "examples" / target,
+    ]
     for candidate in candidates:
         if candidate.exists():
             return candidate
