@@ -19,7 +19,7 @@ from verify_internet_graph_ground import (
 
 class NativeInternetGraphTests(unittest.TestCase):
     def setUp(self) -> None:
-        raw = (ROOT / 'reports/internet_002_graph.json').read_bytes()
+        raw = (ROOT / 'reports/internet_native_ground/internet_002_graph.json').read_bytes()
         self.outside_pin = sha256(raw).hexdigest()
         self.spec = pinned_manifest(raw, expected_sha256=self.outside_pin)
         self.nodes = self.spec['nodes']
