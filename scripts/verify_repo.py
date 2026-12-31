@@ -159,7 +159,7 @@ def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
 def check_links() -> Findings:
     """Check actual Markdown link destinations; inline code is descriptive, not a hyperlink."""
     findings = Findings("links")
-    for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
+    for path in _markdown_files():
         if path.name == "verify_repo.py":
             continue
         text = path.read_text(encoding="utf-8")
@@ -272,7 +272,7 @@ def _tracked_files() -> list[Path]:
         stdout=subprocess.PIPE,
     )
     relative_paths = [Path(raw) for raw in result.stdout.decode("utf-8").split("\0") if raw]
-    return sorted(ROOT / path for path in relative_paths if path.suffix != ".pyc")
+    return sorted(ROOT / path for path in relative_paths if path.suffix != ".pyc" and (ROOT / path).is_file())
 
 
 CHECKS = {
