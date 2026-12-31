@@ -24,7 +24,6 @@ Defined terms follow docs/GLOSSARY.md.
 from __future__ import annotations
 
 import argparse
-import ast
 import builtins
 import io
 import re
@@ -127,27 +126,53 @@ def check_docstrings() -> Findings:
     return findings
 
 
-def check_links() -> Findings:
-    findings = Findings("links")
-    pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|mca|json|yml))`")
-    for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
-        text = path.read_text(encoding="utf-8")
-        in_fence = False
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            if path.name == "verify_repo.py":
-                continue
-            stripped = line.lstrip()
-            if stripped.startswith("```") or stripped.startswith("~~~"):
-                in_fence = not in_fence
-                continue
-            if in_fence:
-                continue
-            for target in pattern.findall(line):
-                resolved = _resolve_reference(path, target)
-                if resolved is not None and not resolved.exists():
-                    findings.add(path, line_number, target, "link target does not exist")
-    return findings
+def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
+    """Return real Markdown link destinations outside fenced and inline code."""
+    targets: list[tuple[int, str]] = []
+    inline_link = re.compile(r"(?<!!)\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
+    reference = re.compile(r"^\s*\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))")
+    fence_char: str | None = None
+    fence_size = 0
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        stripped = line.lstrip()
+        marker = stripped[:3]
+        if marker in {"```", "~~~"}:
+            if fence_char is None:
+                fence_char = marker[0]
+                fence_size = len(stripped) - len(stripped.lstrip(marker[0]))
+            elif marker[0] == fence_char and len(stripped) - len(stripped.lstrip(fence_char)) >= fence_size:
+                fence_char = None
+                fence_size = 0
+            continue
+        if fence_char is not None:
+            continue
+        visible = re.sub(r"`+.*?`+", "", line)
+        matches = list(inline_link.finditer(visible))
+        matches.extend(reference.finditer(visible))
+        for match in matches:
+            target = match.group(1) or match.group(2)
+            if target:
+                targets.append((line_number, target.strip()))
+    return targets
 
+
+def check_links() -> Findings:
+    """Check actual Markdown link destinations; inline code is descriptive, not a hyperlink."""
+    findings = Findings("links")
+    for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
+        if path.name == "verify_repo.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for line_number, target in _markdown_link_targets(text):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            local_target = target.split("#", 1)[0].split("?", 1)[0]
+            if not local_target:
+                continue
+            resolved = _resolve_reference(path, local_target)
+            if resolved is not None and not resolved.exists():
+                findings.add(path, line_number, local_target, "link target does not exist")
+    return findings
 
 def _resolve_reference(source: Path, target: str) -> Path | None:
     """Mathematics: resolve `target` over the candidate set `{ROOT/target, source.parent/target, DOCS/target}`, returning the first candidate that exists and otherwise the repository-root candidate."""
