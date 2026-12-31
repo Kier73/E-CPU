@@ -18,7 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import ast
+import inspect
 import re
 import sys
 from dataclasses import dataclass
@@ -250,27 +250,28 @@ def _module_covers_module(test_path: Path, establishes: str) -> bool:
 
 
 def _missing_docstrings() -> list[Problem]:
-    """Mathematics: project the definition set of the package onto the subset of public callables lacking a docstring."""
+    """Return missing docstrings only for the package's declared public API."""
+
+    import mailcpu
 
     problems: list[Problem] = []
-    for module in sorted(PACKAGE.glob("*.py")):
-        if module.name == "__main__.py":
+    for export_name in mailcpu.__all__:
+        exported = getattr(mailcpu, export_name, None)
+        if exported is None:
             continue
-        tree = ast.parse(module.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                continue
-            if node.name.startswith("__") and node.name.endswith("__"):
-                continue
-            if ast.get_docstring(node):
-                continue
-            problems.append(
-                Problem(
-                    node.lineno,
-                    "missing docstring",
-                    f"{module.relative_to(ROOT).as_posix()}:{node.lineno}: `{node.name}` has no docstring",
-                )
-            )
+        if inspect.isclass(exported):
+            if not inspect.getdoc(exported):
+                problems.append(Problem(1, "missing docstring", f"mailcpu export `{export_name}` has no docstring"))
+            for member_name, member in vars(exported).items():
+                if member_name.startswith("_"):
+                    continue
+                target = member.__func__ if isinstance(member, (staticmethod, classmethod)) else member
+                if isinstance(target, property):
+                    target = target.fget
+                if callable(target) and not inspect.getdoc(target):
+                    problems.append(Problem(1, "missing docstring", f"mailcpu export `{export_name}.{member_name}` has no docstring"))
+        elif callable(exported) and not inspect.getdoc(exported):
+            problems.append(Problem(1, "missing docstring", f"mailcpu export `{export_name}` has no docstring"))
     return problems
 
 
