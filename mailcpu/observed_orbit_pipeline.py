@@ -237,6 +237,7 @@ class TemporalDelta:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "start_actor_id": self.start_actor_id,
             "end_actor_id": self.end_actor_id,
@@ -267,6 +268,7 @@ class TemporalPathEvent:
         _require_digest(self.evidence_digest, "temporal path evidence_digest")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "stage": self.stage,
             "frame": self.frame.to_dict(),
@@ -297,6 +299,7 @@ class TemporalPathTrace:
 
     @property
     def intervals(self) -> tuple[tuple[str, str, TemporalDelta], ...]:
+        """Return the temporal intervals represented by this trace."""
         return tuple(
             (
                 self.events[index].stage,
@@ -308,6 +311,7 @@ class TemporalPathTrace:
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.to_dict(include_digest=False), "temporal path trace")
 
     @classmethod
@@ -337,6 +341,7 @@ class TemporalPathTrace:
         return trace
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         payload = {
             "schema": "mailcpu.temporal-path-trace.v1",
             "path_id": self.path_id,
@@ -412,15 +417,18 @@ class ObservedOrbitSample:
 
     @property
     def latency(self) -> TemporalDelta | None:
+        """Return the latency measurement represented by this sample."""
         if self.source_frame is None or self.receiver_frame is None:
             return None
         return TemporalDelta.between(self.source_frame, self.receiver_frame)
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.to_dict(), "observed orbit sample")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "coordinate": self.coordinate,
             "logical_time": self.logical_time,
@@ -440,6 +448,7 @@ class ObservedOrbitSample:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "ObservedOrbitSample":
+        """Reconstruct and validate this record from its serialized mapping."""
         expected = {
             "coordinate", "logical_time", "value", "observation_kind", "value_register",
             "representative_source", "observed_sources", "dissenting_sources", "missing_sources",
@@ -519,10 +528,12 @@ class ObservedOrbitTrace:
 
     @property
     def values(self) -> tuple[int, ...]:
+        """Return the ordered values observed along this trace."""
         return tuple(item.value for item in self.samples)
 
     @property
     def temporal_evidence_digest(self) -> str:
+        """Return the digest binding this trace to its temporal evidence."""
         return _digest(
             [
                 {
@@ -555,6 +566,7 @@ class ObservedOrbitTrace:
         }
 
     def identity_payload(self) -> dict[str, Any]:
+        """Return the canonical fields that define this realization's identity."""
         return {
             "schema": _SCHEMA,
             "stream_id": self.stream_id,
@@ -568,15 +580,18 @@ class ObservedOrbitTrace:
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.identity_payload(), "observed orbit trace")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         payload = self.identity_payload()
         payload["digest"] = self.digest
         return payload
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "ObservedOrbitTrace":
+        """Reconstruct and validate this record from its serialized mapping."""
         expected = {
             "schema", "stream_id", "observation_kind", "value_register",
             "allowed_sources", "quorum", "strict", "samples", "digest",
@@ -688,6 +703,7 @@ class ObservationTraceBuilder:
         return sample
 
     def build(self) -> ObservedOrbitTrace:
+        """Build an observation trace from the supplied source observations."""
         if not self._samples:
             raise StateSpacePipelineError("cannot build an empty observed orbit trace")
         policy = self.consensus.policy
@@ -738,13 +754,16 @@ class GroundConstructionPlan:
 
     @property
     def context_extensions(self) -> dict[str, Any]:
+        """Return the context extensions attached to this ground construction plan."""
         return json.loads(self.context_extensions_json)
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.to_dict(include_digest=False), "Ground construction plan")
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         payload = {
             "schema": "mailcpu.observed-ground-construction-plan.v1",
             "proposal_id": self.proposal.proposal_id,
@@ -796,6 +815,7 @@ class GroundBinding:
 
     @property
     def read_resource(self) -> str:
+        """Read the referenced resource through the bound observation interface."""
         return virtual_ground_read_resource(
             self.version.spec.memory_id,
             revision=self.version.spec.revision,
@@ -803,6 +823,7 @@ class GroundBinding:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "schema": "mailcpu.observed-ground-binding.v1",
             "version": {
@@ -958,9 +979,11 @@ class IntentionInterpretation:
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.to_dict(include_digest=False), "intention interpretation")
 
     def to_dict(self, *, include_digest: bool = True) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         payload = {
             "schema": "mailcpu.intention-interpretation.v1",
             "intent_json": self.intent_json,
@@ -1011,6 +1034,7 @@ class DescriptionSelectionStage:
             raise StateSpacePipelineError("selected candidate differs from the report recommendation")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "schema": "mailcpu.description-selection-stage.v1",
             "pool": self.pool.to_dict(),
@@ -1092,6 +1116,7 @@ class NavigationPlan:
         selection_report_digest: str | None = None,
         operation_id: str = "mailcpu.observed-orbit.realize",
     ) -> "NavigationPlan":
+        """Return the direct navigation transformation represented by this plan."""
         return cls(
             NavigationStrategy.DIRECT_COORDINATE,
             target_coordinate=target_coordinate,
@@ -1109,6 +1134,7 @@ class NavigationPlan:
         selection_report_digest: str | None = None,
         operation_id: str = "mailcpu.observed-orbit.realize",
     ) -> "NavigationPlan":
+        """Return the inverse navigation transformation represented by this plan."""
         return cls(
             NavigationStrategy.INVERSE_VALUE,
             target_value=target_value,
@@ -1118,6 +1144,7 @@ class NavigationPlan:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "schema": "mailcpu.navigation-plan.v1",
             "strategy": self.strategy.value,
@@ -1131,6 +1158,7 @@ class NavigationPlan:
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return _digest(self.to_dict(), "navigation plan")
 
 
@@ -1191,9 +1219,11 @@ class VerifiedGroundRealization:
 
     @property
     def verified(self) -> bool:
+        """Report whether this realization carries accepted verification evidence."""
         return True
 
     def identity_payload(self) -> dict[str, Any]:
+        """Return the canonical fields that define this realization's identity."""
         read_receipt = self.navigation.projection.read_receipt
         return {
             "schema": "mailcpu.verified-ground-realization.v1",
@@ -1221,9 +1251,11 @@ class VerifiedGroundRealization:
 
     @property
     def receipt_digest(self) -> str:
+        """Return the digest of the verification receipt."""
         return _digest(self.identity_payload(), "verified Ground realization")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         payload = self.identity_payload()
         payload["navigation"] = self.navigation.to_dict()
         payload["observer_contract"] = self.observer_contract.to_dict()
@@ -1548,9 +1580,11 @@ class VerifiedComposedGroundRealization:
 
     @property
     def verified(self) -> bool:
+        """Report whether this realization carries accepted verification evidence."""
         return True
 
     def identity_payload(self) -> dict[str, Any]:
+        """Return the canonical fields that define this realization's identity."""
         return {
             "schema": "mailcpu.verified-composed-ground-realization.v1",
             "hypervisor": {
@@ -1583,9 +1617,11 @@ class VerifiedComposedGroundRealization:
 
     @property
     def receipt_digest(self) -> str:
+        """Return the digest of the verification receipt."""
         return _digest(self.identity_payload(), "verified composed Ground realization")
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             **self.identity_payload(),
             "navigation": self.navigation.to_dict(),
@@ -1618,6 +1654,7 @@ class VerifiedComposedGroundRealizer:
         observer_time_frame: TemporalFrame | None = None,
         host_actor_id: str = "local-host",
     ) -> VerifiedComposedGroundRealization:
+        """Realize the composed ground and produce its verification evidence."""
         if not isinstance(operating_system, HeadlessOS):
             raise StateSpacePipelineError("composed realization requires a HeadlessOS receiver")
         if operating_system.structural_memory is not self.registry:
