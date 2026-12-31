@@ -287,9 +287,11 @@ class BinaryFrontierReassignmentIntent:
 
     @property
     def child_request_digest(self) -> str:
+        """Return the digest binding this reassignment to its child request."""
         return self.replacement_partition.request.digest
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "schema": "mailcpu.binary-frontier-reassignment-intent.v1",
             "previous_partition": self.previous_partition.to_dict(),
@@ -301,6 +303,7 @@ class BinaryFrontierReassignmentIntent:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "BinaryFrontierReassignmentIntent":
+        """Reconstruct and validate this record from its serialized mapping."""
         expected = {
             "schema", "previous_partition", "replacement_partition",
             "claim_id", "expected_epoch", "failure_evidence_digest",
@@ -393,13 +396,16 @@ class BinaryFrontierPartitionReassignment:
 
     @property
     def child_request_digest(self) -> str:
+        """Return the digest binding this reassignment to its child request."""
         return self.replacement_partition.request.digest
 
     @property
     def digest(self) -> str:
+        """Return the canonical content digest for this record."""
         return canonical_value_digest(self.to_dict())
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this record as a JSON-compatible mapping."""
         return {
             "schema": "mailcpu.binary-frontier-partition-reassignment.v1",
             "previous_partition": self.previous_partition.to_dict(),
@@ -410,6 +416,7 @@ class BinaryFrontierPartitionReassignment:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "BinaryFrontierPartitionReassignment":
+        """Reconstruct and validate this record from its serialized mapping."""
         expected = {
             "schema", "previous_partition", "replacement_partition",
             "claim_bundle", "failure_evidence_digest",
