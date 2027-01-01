@@ -67,3 +67,36 @@ uncertainty, observer authority and exact source provenance to each stage.
 - Translate a certified finite relation into VGI's typed transition Ground.
 - Formalize composition, identity, associativity, bijectivity and certificate
   soundness in VL-MATH / Lean.
+
+
+## Exact spectral-to-symbolic translation
+
+The experiment now also treats a deterministic finite Ground as a functional
+directed graph. Let \(A\) be its adjacency matrix, with \(A_{ij}=1\) exactly
+when state \(i\) transitions to state \(j\). Because each state has one
+successor,
+
+\[
+\operatorname{tr}(A^k)=|\{x:f^k(x)=x\}|.
+\]
+
+These traces are exact integer spectral power sums. Möbius inversion recovers
+the number \(c_d\) of directed cycles of each length \(d\):
+
+\[
+c_n=\frac{1}{n}\sum_{d\mid n}\mu(n/d)\operatorname{tr}(A^d).
+\]
+
+The implementation exposes this as functional_spectral_moments and
+decode_cycle_profile. It can recover the cycle-length inventory without
+reconstructing the full transition table. It cannot recover transient-tree
+structure or the full state labeling; many non-isomorphic functional graphs
+share the same cycle profile.
+
+This is a deliberately modest but exact spectral-to-symbolic bridge: integer
+traces become symbolic cycle counts under a proved combinatorial identity.
+It is not a floating-point eigensolver, a physical signal measurement, or a
+claim that arbitrary spectra uniquely encode arbitrary programs.
+
+Tests include identity maps, a four-cycle, a transient feeding a fixed point
+and a two-cycle, relabeling invariance, and malformed-moment refusal.
