@@ -169,6 +169,9 @@ BOUNDARY_EXEMPT = {
 def check_secrets() -> Findings:
     findings = Findings("secrets")
     for path in _tracked_files():
+        # Git submodules appear in the index as directory entries; they are not readable files.
+        if not path.is_file():
+            continue
         if _exempt(path, "LEAKAGE"):
             continue
         patterns = LEAKAGE_PATTERNS

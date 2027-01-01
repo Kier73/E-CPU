@@ -93,8 +93,8 @@ jobs:
           assert data["native_paths_verified"] == 24
           assert data["replay_refused"] is True
           assert data["transport"] == "actual_loopback_ECPU_mutual_TLS_SocketTransport"
-          assert list(data["routes"]) == ["direct", "bridge", "one", "two"]
-          assert [len(data["routes"][r]["authenticated_captures"]) for r in data["routes"]] == [0,1,1,2]
+          assert set(data["routes"]) == {"direct", "bridge", "one", "two"}
+          assert [len(data["routes"][r]["authenticated_captures"]) for r in ("direct", "bridge", "one", "two")] == [0,1,1,2]
           assert len({x["peer_cert_sha256"] for r in data["routes"].values()
                       for x in r["authenticated_captures"]}) == 4
           print(json.dumps({

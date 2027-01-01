@@ -171,6 +171,7 @@ def test_refuse_non_finite_or_unbounded_input():
 
 
 def test_native_mailcpu_authorization_and_dag_integration():
+    pytest.importorskip('torch')
     pytest.importorskip('mailcpu.computation_dag')
     pytest.importorskip('mailcpu.headless')
     pytest.importorskip('mailcpu.virtual_layer')

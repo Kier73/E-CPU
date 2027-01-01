@@ -37,7 +37,8 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "build>=1", "numpy>=2.3", "vl-structural-evidence @ git+https://github.com/Kier73/In-Formation-Space.git@7286dfac16316873ffdb42e0b3d8c71433158cc9#subdirectory=experiments/bsd-structural-transfer"]
+dev = ["pytest>=7", "build>=1", "numpy>=2.3", "vl-structural-evidence @ git+https://github.com/Kier73/In-Formation-Space.git@0e64b2638c1087b40e8974a969b64743fd8f954f#subdirectory=experiments/bsd-structural-transfer"]
+model = ["torch>=2.6"]
 vgi = [
   "virtual-ground-interpreter @ git+https://github.com/Kier73/Virtual-Ground-Interpreter.git@8570ab984d3c70b3e1d70074f70737f680399ffd#subdirectory=virtual_ground_interpreter",
 ]
@@ -63,6 +64,3 @@ mailcpu = ["py.typed", "ai_ground_atlas.v1.json"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
-
-[tool.ruff]
-src = ["."]
