@@ -29,7 +29,7 @@ def _canonical(value: object) -> bytes:
             value, sort_keys=True, separators=(",", ":"),
             ensure_ascii=False, allow_nan=False,
         ).encode("utf-8")
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, UnicodeError) as exc:
         raise ObservationRefused("observation is not canonically representable") from exc
 
 
@@ -86,6 +86,9 @@ class JointObservation:
     def __post_init__(self) -> None:
         if type(self.observer_ids) is not tuple or len(self.observer_ids) < 2:
             raise ObservationRefused("joint observation requires at least two observers")
+        if any(type(item) is not str or _ID.fullmatch(item) is None
+               for item in self.observer_ids):
+            raise ObservationRefused("observer identifiers must be bounded identifiers")
         if len(set(self.observer_ids)) != len(self.observer_ids):
             raise ObservationRefused("observer identifiers must be unique")
         if type(self.joint_labels) is not tuple or not 2 <= len(self.joint_labels) <= _MAX_STATES:
@@ -93,6 +96,11 @@ class JointObservation:
         width = len(self.observer_ids)
         if any(type(row) is not tuple or len(row) != width for row in self.joint_labels):
             raise ObservationRefused("joint label width does not match observer count")
+        for row in self.joint_labels:
+            for label in row:
+                if label is not None and type(label) not in (str, int, bool):
+                    raise ObservationRefused("joint symbols must be strings, integers, booleans, or None")
+                _canonical(label)
         expected = _digest_partition(self.joint_labels)
         if self.partition_digest != expected:
             raise ObservationRefused("joint partition digest mismatch")
