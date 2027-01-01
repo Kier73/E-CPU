@@ -28,7 +28,8 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "f47b0d4da5508a4359213109f6b9af6444aa738f992676ec438afc1804f36ca5"
+      "sha256": "6597fc036079fdf7b38824f87f45c3df15ce329e8a3dcff81aacfbefaec98ea5",
+      "size_bytes": 87571
     }
   ],
   "identity": "ecpu.byzantine-dag-fabric",
@@ -218,7 +219,7 @@
     "digest_algorithm": "sha256",
     "producer": "E-CPU",
     "supersedes": "ecpu.byzantine-dag-fabric@1.0.0",
-    "envelope_sha256": "189b10aa897ab489ccc70224bc06678db40012c9f1920f06982700f6bd6067f2"
+    "envelope_sha256": "3444ceef2609c16741a15830892903bc09fa61b78ff2e157220b5661026359a1"
   },
   "resource_requirements": {
     "deterministic": true,
