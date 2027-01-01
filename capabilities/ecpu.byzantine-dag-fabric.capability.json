@@ -15,7 +15,7 @@
     },
     {
       "identity": "filevisor.range-bus-session",
-      "optional": true,
+      "optional": false,
       "version_constraint": ">=1.0.0,<2.0.0"
     }
   ],
@@ -54,7 +54,9 @@
       }
     },
     "schema": "vl.contract.v1",
-    "type": "object"
+    "type": "object",
+    "media_type": "application/json",
+    "required_fields": []
   },
   "intention": {
     "domain": "distributed-addressable-compute",
@@ -141,11 +143,6 @@
         },
         "type": "array"
       },
-      "observation_ratio": {
-        "maximum": 1,
-        "minimum": 0,
-        "type": "number"
-      },
       "quarantined_peers": {
         "items": {
           "type": "string"
@@ -179,12 +176,19 @@
         "type": "integer"
       },
       "total_elapsed_ms": {
+        "type": "integer",
         "minimum": 0,
-        "type": "number"
+        "unit": "milliseconds"
       },
       "total_resource_bytes": {
         "minimum": 1,
         "type": "integer"
+      },
+      "observation_ratio_ppm": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000,
+        "unit": "parts_per_million"
       }
     },
     "required": [
@@ -196,7 +200,7 @@
       "audit_receipt_sha256",
       "total_bytes_observed",
       "total_resource_bytes",
-      "observation_ratio",
+      "observation_ratio_ppm",
       "quarantined_peers",
       "stalled_neither_peers",
       "honest_peers",
@@ -205,14 +209,16 @@
       "byzantine_detection_latencies_ms"
     ],
     "schema": "vl.contract.v1",
-    "type": "object"
+    "type": "object",
+    "media_type": "application/json"
   },
   "provenance": {
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "bbbc164c8f568d20318f546868c95452053dc4a81a472397b08f2b7a7989c47f",
-    "producer": "E-CPU"
+    "producer": "E-CPU",
+    "supersedes": "ecpu.byzantine-dag-fabric@1.0.0",
+    "envelope_sha256": "189b10aa897ab489ccc70224bc06678db40012c9f1920f06982700f6bd6067f2"
   },
   "resource_requirements": {
     "deterministic": true,
@@ -223,7 +229,7 @@
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "E-CPU",
-  "source_revision": "eb47f86e88daf1c02b589528490c00431ff84c8f",
+  "source_revision": "3c14625e7994b7732b0b2b367666d9d26272e737",
   "verification_evidence": {
     "failed_count": 0,
     "passed": true,
@@ -231,5 +237,5 @@
     "status": "verified",
     "suite": "tests/test_byzantine_dag_fabric.py"
   },
-  "version": "1.0.0"
+  "version": "2.0.0"
 }
