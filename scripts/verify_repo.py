@@ -128,6 +128,38 @@ def check_docstrings() -> Findings:
     return findings
 
 
+
+def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
+    """Return Markdown link destinations, excluding fenced and inline code."""
+    targets: list[tuple[int, str]] = []
+    in_fence = False
+    fence_char = ""
+    for line_number, original in enumerate(text.splitlines(), start=1):
+        stripped = original.lstrip()
+        fence = re.match(r"^(\x60{3,}|~{3,})", stripped)
+        if fence:
+            marker = fence.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+            elif marker[0] == fence_char:
+                in_fence = False
+            continue
+        if in_fence:
+            continue
+        line = re.sub(r"\x60+[^\x60]*\x60+", "", original)
+        inline = re.finditer(r"!?\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))(?:\s+[^)]*)?\)", line)
+        for match in inline:
+            target = match.group(1) or match.group(2)
+            if target:
+                targets.append((line_number, target))
+        reference = re.match(r'^\s*\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))', line)
+        if reference:
+            target = reference.group(1) or reference.group(2)
+            if target:
+                targets.append((line_number, target))
+    return targets
+
 def check_links() -> Findings:
     findings = Findings("links")
     pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|mca|json|yml))`")
