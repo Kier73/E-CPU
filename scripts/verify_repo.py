@@ -189,9 +189,19 @@ def check_links() -> Findings:
 
 
 def _resolve_reference(source: Path, target: str) -> Path | None:
-    """Mathematics: resolve `target` over the candidate set `{ROOT/target, source.parent/target, DOCS/target}`, returning the first candidate that exists and otherwise the repository-root candidate."""
+    """Mathematics: resolve explicit paths from the repository root and bare filenames from known package, test, workflow, and documentation roots."""
 
-    candidates = [ROOT / target, source.parent / target, DOCS / target]
+    if "/" in target or "\\" in target:
+        candidates = [ROOT / target, source.parent / target, DOCS / target]
+    else:
+        candidates = [
+            PACKAGE / target,
+            ROOT / "tests" / target,
+            ROOT / ".github" / "workflows" / target,
+            ROOT / target,
+            source.parent / target,
+            DOCS / target,
+        ]
     for candidate in candidates:
         if candidate.exists():
             return candidate
