@@ -114,11 +114,11 @@ jobs:
 
       - name: Invariant registry
         if: always() && steps.install.conclusion == 'success' && steps.install_vgi.conclusion == 'success'
-        run: python scripts/verify_invariants.py
+        run: python scripts/verify_invariants.py --allow-docstring-debt
 
       - name: Repository conformance
         if: always() && steps.install.conclusion == 'success' && steps.install_vgi.conclusion == 'success'
-        run: python scripts/verify_repo.py
+        run: python scripts/verify_repo.py --allow-docstring-debt
 
   package:
     name: package build

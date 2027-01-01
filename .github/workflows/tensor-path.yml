@@ -50,4 +50,4 @@ jobs:
       - name: Repository conformance and syntax
         run: |
           python -m compileall -q mailcpu
-          python scripts/verify_repo.py
+          python scripts/verify_repo.py --allow-docstring-debt

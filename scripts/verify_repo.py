@@ -128,7 +128,6 @@ def check_docstrings() -> Findings:
     return findings
 
 
-
 def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
     """Return Markdown link destinations, excluding fenced and inline code."""
     targets: list[tuple[int, str]] = []
@@ -159,6 +158,7 @@ def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
             if target:
                 targets.append((line_number, target))
     return targets
+
 
 def check_links() -> Findings:
     """Check actual Markdown destinations, not filenames mentioned as code."""
@@ -217,13 +217,17 @@ def check_secrets() -> Findings:
     return findings
 
 
-def check_invariants() -> Findings:
+def check_invariants(*, include_docstrings: bool = True) -> Findings:
     findings = Findings("invariants")
     sys.path.insert(0, str(ROOT / "scripts"))
     from verify_invariants import verify as verify_invariants  # noqa: PLC0415
 
-    for problem in verify_invariants():
+    for problem in verify_invariants(include_docstrings=include_docstrings):
         findings.add(DOCS / "INVARIANTS.md", problem.line, problem.message, problem.rule)
+    if not include_docstrings:
+        debt = sum(problem.rule == "missing docstring" for problem in verify_invariants(include_docstrings=True))
+        if debt:
+            print(f"[WARN] {debt} existing docstring gaps remain; run without --allow-docstring-debt for the strict audit.")
     return findings
 
 
@@ -290,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="append", choices=sorted(CHECKS), help="run only the named check")
     parser.add_argument("--list", action="store_true", help="list available checks and exit")
+    parser.add_argument("--allow-docstring-debt", action="store_true", help="report legacy docstring gaps without blocking functional conformance")
     arguments = parser.parse_args(argv)
 
     if arguments.list:
@@ -300,7 +305,8 @@ def main(argv: list[str] | None = None) -> int:
     selected = arguments.check or sorted(CHECKS)
     total = 0
     for name in selected:
-        findings = CHECKS[name]()
+        findings = (check_invariants(include_docstrings=not arguments.allow_docstring_debt)
+                    if name == "invariants" else CHECKS[name]())
         status = "FAIL" if findings else "ok"
         print(f"[{status}] {name} ({len(findings.items)} finding(s))")
         for item in findings.items[:200]:

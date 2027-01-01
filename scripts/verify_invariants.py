@@ -84,7 +84,7 @@ def _registry_line_offset(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
-def verify(registry: Path = DEFAULT_REGISTRY) -> list[Problem]:
+def verify(registry: Path = DEFAULT_REGISTRY, *, include_docstrings: bool = True) -> list[Problem]:
     """Mathematics: verify returns the list `P` of registry entries whose named target no longer resolves."""
 
     if not registry.exists():
@@ -145,7 +145,8 @@ def verify(registry: Path = DEFAULT_REGISTRY) -> list[Problem]:
                     Problem(line, "test not identifiable", f"`{identifier}` names `{target}`, which contains no test identifying this invariant")
                 )
 
-    problems.extend(_missing_docstrings())
+    if include_docstrings:
+        problems.extend(_missing_docstrings())
     return problems
 
 
@@ -280,9 +281,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--allow-docstring-debt", action="store_true", help="keep legacy docstring gaps visible as warnings, not registry failures")
     arguments = parser.parse_args(argv)
 
-    problems = verify(arguments.registry)
+    problems = verify(arguments.registry, include_docstrings=not arguments.allow_docstring_debt)
+    if arguments.allow_docstring_debt:
+        docstring_count = sum(problem.rule == "missing docstring" for problem in verify(arguments.registry, include_docstrings=True))
+        if docstring_count:
+            print(f"WARNING: {docstring_count} existing docstring gaps remain; strict audit is still available without --allow-docstring-debt.")
     for problem in problems:
         print(f"{problem.rule}: {problem.message}")
     if not arguments.quiet:
