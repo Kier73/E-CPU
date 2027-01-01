@@ -53,7 +53,7 @@ class RelationalObservationTests(unittest.TestCase):
 
     def test_missing_symbol_is_explicit_not_wildcard(self):
         a = FiniteObservation("a", ("x", None, "y", None))
-        b = FiniteObservation("b", (0, 1, 0, 1))
+        b = FiniteObservation("b", (0, 1, 0, 2))
         joint = join_observations(a, b)
         self.assertEqual(joint.class_count, 4)
 
