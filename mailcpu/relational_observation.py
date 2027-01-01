@@ -168,3 +168,84 @@ def distinguishability_gain(*observers: FiniteObservation) -> int:
     joint = join_observations(*observers)
     baseline = max(observer.class_count for observer in observers)
     return joint.class_count - baseline
+
+
+@dataclass(frozen=True)
+class DistinguishingPlan:
+    """A minimum-cardinality observer subset with an exhaustive search receipt."""
+    selected_ids: tuple[str, ...]
+    ground_size: int
+    combinations_examined: int
+    pair_count: int
+    evidence_digest: str
+
+
+def minimal_distinguishing_family(
+    *observers: FiniteObservation,
+    combination_budget: int = 100_000,
+) -> DistinguishingPlan | None:
+    """Find a smallest observer subset whose joint labels identify every state.
+
+    This is an exact finite set-cover search over unordered state pairs.
+    Search proceeds by increasing subset cardinality, so the first witness is
+    minimum-cardinality. A budget exhaustion raises rather than claiming no
+    solution. The combinations_examined field makes search effort explicit.
+    """
+    from itertools import combinations
+
+    if not 1 <= len(observers) <= 20:
+        raise ObservationRefused("exact family search supports 1..20 observers")
+    if any(not isinstance(observer, FiniteObservation) for observer in observers):
+        raise ObservationRefused("all candidates must be FiniteObservation values")
+    ids = tuple(observer.observer_id for observer in observers)
+    if len(set(ids)) != len(ids):
+        raise ObservationRefused("candidate observer identifiers must be unique")
+    sizes = {observer.ground_size for observer in observers}
+    if len(sizes) != 1:
+        raise ObservationRefused("candidate observers do not share one Ground")
+    if type(combination_budget) is not int or combination_budget < 1:
+        raise ObservationRefused("combination_budget must be a positive integer")
+    n = observers[0].ground_size
+    if n > 256:
+        raise ObservationRefused("exact family search is limited to 256 Ground states")
+
+    pair_count = n * (n - 1) // 2
+    full_mask = (1 << pair_count) - 1
+    masks: list[int] = []
+    for observer in observers:
+        mask = 0
+        bit = 0
+        encoded = tuple(_canonical(label) for label in observer.labels)
+        for left in range(n):
+            for right in range(left + 1, n):
+                if encoded[left] != encoded[right]:
+                    mask |= 1 << bit
+                bit += 1
+        masks.append(mask)
+
+    if not masks or __import__("functools").reduce(int.__or__, masks, 0) != full_mask:
+        return None
+
+    examined = 0
+    for width in range(1, len(observers) + 1):
+        for indices in combinations(range(len(observers)), width):
+            examined += 1
+            if examined > combination_budget:
+                raise ObservationRefused("exact family search exhausted its combination budget")
+            coverage = 0
+            for index in indices:
+                coverage |= masks[index]
+            if coverage == full_mask:
+                selected = tuple(ids[index] for index in indices)
+                payload = {
+                    "schema": "mailcpu.distinguishing-plan.v1",
+                    "selected_ids": list(selected),
+                    "ground_size": n,
+                    "combinations_examined": examined,
+                    "pair_count": pair_count,
+                }
+                return DistinguishingPlan(
+                    selected, n, examined, pair_count,
+                    sha256(_canonical(payload)).hexdigest(),
+                )
+    return None
