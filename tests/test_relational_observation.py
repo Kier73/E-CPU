@@ -111,7 +111,7 @@ class RelationalObservationTests(unittest.TestCase):
         with self.assertRaises(ObservationRefused):
             FiniteObservation("bad", (0, [], 1))
         with self.assertRaises(ObservationRefused):
-            FiniteObservation("surrogate", ("\\ud800", "x"))
+            FiniteObservation("surrogate", (chr(0xD800), "x"))
         observer = FiniteObservation("ok", ("x", "y"))
         with self.assertRaises(ObservationRefused):
             observer.distinguishes(True, 1)
