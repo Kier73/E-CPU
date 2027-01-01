@@ -18,16 +18,11 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "fd5e8770e9abf60e22ae337cda61929378b85b48964345192be1f94ca30b59e6"
+      "sha256": "e43196e609f4ae439fe112ce036535f06fcad6193caf43a43a70d135ba11b31f"
     }
   ],
   "identity": "ecpu.sheaf-belnap-quorum-verifier",
   "input_contract": {
-    "schema": "vl.contract.v1",
-    "media_type": "application/json",
-    "required_fields": [
-      "peer_vectors"
-    ],
     "field_types": {
       "expected_anchor_vector": "list",
       "peer_vectors": "dict",
@@ -35,7 +30,12 @@
       "refuted_peers": "dict",
       "silent_peers": "list"
     },
-    "required_invariants": []
+    "media_type": "application/json",
+    "required_fields": [
+      "peer_vectors"
+    ],
+    "required_invariants": [],
+    "schema": "vl.contract.v1"
   },
   "intention": {
     "domain": "byzantine-sheaf-consensus",
@@ -63,7 +63,18 @@
     "inv.status_verified"
   ],
   "output_contract": {
-    "schema": "vl.contract.v1",
+    "field_types": {
+      "byzantine_peers": "list",
+      "consistent_all_respondents": "bool",
+      "diagnosis": "dict",
+      "diagnosis_sha256": "str",
+      "honest_quorum_peers": "list",
+      "quorum_reached": "bool",
+      "schema": "str",
+      "silent_neither_peers": "list",
+      "status": "str"
+    },
+    "guaranteed_invariants": [],
     "media_type": "application/json",
     "provided_fields": [
       "byzantine_peers",
@@ -76,24 +87,13 @@
       "silent_neither_peers",
       "status"
     ],
-    "field_types": {
-      "byzantine_peers": "list",
-      "consistent_all_respondents": "bool",
-      "diagnosis": "dict",
-      "diagnosis_sha256": "str",
-      "honest_quorum_peers": "list",
-      "quorum_reached": "bool",
-      "schema": "str",
-      "silent_neither_peers": "list",
-      "status": "str"
-    },
-    "guaranteed_invariants": []
+    "schema": "vl.contract.v1"
   },
   "provenance": {
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "4d72367e83cda4e7260c196555ef378791ec23f2856452e65e9768e2d2be56ba",
+    "envelope_sha256": "26784dd86132da7e28d11079d6d99768686a1eb0526744ffcf053f0fd2f1cc2f",
     "producer": "E-CPU"
   },
   "resource_requirements": {
@@ -104,7 +104,7 @@
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "E-CPU",
-  "source_revision": "8816b14a7cf61aa23ab5b0f16c3778f33be5dd20",
+  "source_revision": "435e752d3be7d8c6ff9dfe10eca7003b25d764b3",
   "verification_evidence": {
     "failed_count": 0,
     "passed": true,
