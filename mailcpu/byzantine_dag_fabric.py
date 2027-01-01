@@ -43,6 +43,7 @@ import hashlib
 import http.client
 import json
 import math
+import math
 import re
 import sys
 import threading
@@ -1228,7 +1229,8 @@ class ByzantineDAGCoordinator:
         total_bytes: int,
         peers: Sequence[WorkerEndpoint],
         quorum_size: int = 2,
-        rpc_timeout_seconds: float = 0.45,
+        rpc_timeout_seconds: float | None = None,
+        rpc_timeout_milliseconds: int | None = None,
         headless_os: HeadlessOS | None = None,
     ) -> None:
         if type(quorum_size) is not int or quorum_size < 2:
@@ -1243,7 +1245,19 @@ class ByzantineDAGCoordinator:
         self.peers: dict[str, WorkerEndpoint] = {p.peer_id: p for p in peers}
         self.peer_order: tuple[str, ...] = tuple(p.peer_id for p in peers)
         self.quorum_size = quorum_size
-        self.rpc_timeout_seconds = float(rpc_timeout_seconds)
+        if rpc_timeout_seconds is not None and rpc_timeout_milliseconds is not None:
+            raise ByzantineFabricError("provide rpc_timeout_milliseconds or legacy rpc_timeout_seconds, not both")
+        if rpc_timeout_milliseconds is not None:
+            if type(rpc_timeout_milliseconds) is not int or not 50 <= rpc_timeout_milliseconds <= 10_000:
+                raise ByzantineFabricError("rpc_timeout_milliseconds must be an integer from 50 through 10000")
+            timeout_seconds = rpc_timeout_milliseconds / 1000.0
+        elif rpc_timeout_seconds is None:
+            timeout_seconds = 0.45
+        else:
+            if type(rpc_timeout_seconds) not in (int, float) or not math.isfinite(rpc_timeout_seconds) or rpc_timeout_seconds <= 0:
+                raise ByzantineFabricError("legacy rpc_timeout_seconds must be a finite positive number")
+            timeout_seconds = float(rpc_timeout_seconds)
+        self.rpc_timeout_seconds = timeout_seconds
         self.headless_os = headless_os
 
         self.quarantined: dict[str, QuarantineRecord] = {}
@@ -1859,7 +1873,8 @@ def run_live_byzantine_dag_scenario(
     resource_size_bytes: int = 1_048_576,
     slice_bytes: int = 2048,
     quorum_size: int = 2,
-    rpc_timeout_seconds: float = 0.25,
+    rpc_timeout_seconds: float | None = None,
+    rpc_timeout_milliseconds: int | None = None,
     attach_headless_os: bool = True,
 ) -> ByzantineDAGExecutionResult:
     """Run a full live loopback FileVisor + 6-worker Byzantine DAG scenario injecting all 3 attack classes:
@@ -1868,6 +1883,8 @@ def run_live_byzantine_dag_scenario(
       3. `peer-silent`: stalls past RPC timeout -> classified strictly `NEITHER`, NOT quarantined!
     Plus 3 honest heterogeneous peers (`peer-honest-1`, `peer-honest-2`, `peer-honest-3`) for automatic rerouting!
     """
+    if rpc_timeout_seconds is None and rpc_timeout_milliseconds is None:
+        rpc_timeout_milliseconds = 250
     ensure_filevisor_importable()
     from filevisor.range_bus import LoopbackRangeBusServer
 
@@ -1924,6 +1941,7 @@ def run_live_byzantine_dag_scenario(
             peers=fleet.endpoints,
             quorum_size=quorum_size,
             rpc_timeout_seconds=rpc_timeout_seconds,
+            rpc_timeout_milliseconds=rpc_timeout_milliseconds,
             headless_os=os_instance,
         )
         # Deliberately expose every attack class across the initial DAG stages!
@@ -1949,14 +1967,19 @@ def execute_byzantine_dag_capability(payload: Mapping[str, Any]) -> dict[str, An
     resource_size = int(payload.get("resource_size_bytes", 524_288))
     slice_bytes = int(payload.get("slice_bytes", 1024))
     quorum_size = int(payload.get("quorum_size", 2))
-    rpc_timeout = float(payload.get("rpc_timeout_seconds", 0.25))
+    timeout_kwargs: dict[str, Any] = {}
+    if "rpc_timeout_milliseconds" in payload:
+        timeout_kwargs["rpc_timeout_milliseconds"] = payload["rpc_timeout_milliseconds"]
+    elif "rpc_timeout_seconds" in payload:
+        # Backward-compatible internal callers; the exported wire contract uses integer milliseconds.
+        timeout_kwargs["rpc_timeout_seconds"] = payload["rpc_timeout_seconds"]
 
     res = run_live_byzantine_dag_scenario(
         resource_size_bytes=resource_size,
         slice_bytes=slice_bytes,
         quorum_size=quorum_size,
-        rpc_timeout_seconds=rpc_timeout,
         attach_headless_os=True,
+        **timeout_kwargs,
     )
     verified = verify_byzantine_dag_audit_receipt(res.audit_receipt)
     return {
