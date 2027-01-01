@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from itertools import count
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -47,13 +49,17 @@ def _setup(tmp_path, route="one"):
         )
         plan = trust["plans"][router]
         signer = CaptureTimeSigner(plan, key)
-        # Unit test is synthetic; the real experiment calls the identical
-        # signer from the Linux AF_PACKET recvfrom loop before persisting.
-        for raw_frame in capture["frames"]:
-            signer.observe(
-                raw_frame["side"], raw_frame["interface"],
-                bytes.fromhex(raw_frame["raw_hex"]),
-            )
+        # Unit tests use a deterministic increasing sensor clock. The real
+        # Linux AF_PACKET experiment uses the operating system monotonic clock.
+        with patch(
+            "mailcpu.live_router_capture.time.monotonic_ns",
+            side_effect=count(1_000_000, 1_000).__next__,
+        ):
+            for raw_frame in capture["frames"]:
+                signer.observe(
+                    raw_frame["side"], raw_frame["interface"],
+                    bytes.fromhex(raw_frame["raw_hex"]),
+                )
         sessions.append(signer.finalize(capture))
     return {
         "ground": recognize_router_ttl_ground(*_verified()),
@@ -107,6 +113,24 @@ def test_capture_time_signed_sensor_and_native_observer_path(tmp_path, route, si
         assert len(session["events"]) == 12
         assert session["events"][0]["body"]["previous_signed_event_digest"] == "0"*64
         assert session["events"][-1]["body"]["sequence"] == 11
+
+
+
+def test_capture_time_signer_refuses_a_repeated_sensor_clock_tick(tmp_path):
+    """The signer must reject a non-advancing clock rather than invent timestamps."""
+    f = _setup(tmp_path)
+    plan = f["plans"][0]
+    router = ROUTES[f["route"]][0]
+    key = serialization.load_pem_private_key(
+        (f["private"] / (router + ".key")).read_bytes(), password=None,
+    )
+    signer = CaptureTimeSigner(plan, key)
+    frame = f["raw"][0]["frames"][0]
+    raw = bytes.fromhex(frame["raw_hex"])
+    with patch("mailcpu.live_router_capture.time.monotonic_ns", side_effect=[100, 100]):
+        signer.observe(frame["side"], frame["interface"], raw)
+        with pytest.raises(CaptureTimeRefused, match="clock did not advance"):
+            signer.observe(frame["side"], frame["interface"], raw)
 
 
 def test_each_event_signature_is_bound_to_original_frame_and_preissued_challenge(tmp_path):

@@ -7,7 +7,9 @@ mailcpu to create bounded fixture and native verification reports.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from itertools import count
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -49,11 +51,15 @@ def _make_public_fixture(tmp_path):
                 (secret / (ident + ".key")).read_bytes(), password=None,
             )
             signer = CaptureTimeSigner(trust["plans"][ident], key)
-            for frame in capture["frames"]:
-                signer.observe(
-                    frame["side"], frame["interface"],
-                    bytes.fromhex(frame["raw_hex"]),
-                )
+            with patch(
+                "mailcpu.live_router_capture.time.monotonic_ns",
+                side_effect=count(1_000_000, 1_000).__next__,
+            ):
+                for frame in capture["frames"]:
+                    signer.observe(
+                        frame["side"], frame["interface"],
+                        bytes.fromhex(frame["raw_hex"]),
+                    )
             session = signer.finalize(capture)
             _record(public / f"live-{route}-r{idx+1}.json", session)
             sensors.append(session)
