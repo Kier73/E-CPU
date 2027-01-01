@@ -1991,13 +1991,18 @@ def execute_byzantine_dag_capability(payload: Mapping[str, Any]) -> dict[str, An
         "audit_receipt_sha256": res.audit_receipt["audit_receipt_sha256"],
         "total_bytes_observed": res.total_bytes_observed,
         "total_resource_bytes": res.total_resource_bytes,
-        "observation_ratio": res.observation_ratio,
+        "observation_ratio_ppm": max(
+            0, min(1_000_000, int(round(res.observation_ratio * 1_000_000)))
+        ),
         "quarantined_peers": list(res.quarantined_peers),
         "stalled_neither_peers": list(res.stalled_neither_peers),
         "honest_peers": list(res.honest_peers),
         "reroute_count": len(res.reroute_events),
-        "total_elapsed_ms": res.total_elapsed_ms,
-        "byzantine_detection_latencies_ms": dict(res.byzantine_detection_latencies_ms),
+        "total_elapsed_ms": max(0, int(round(res.total_elapsed_ms))),
+        "byzantine_detection_latencies_ms": {
+            str(peer): max(0, int(round(latency_ms)))
+            for peer, latency_ms in res.byzantine_detection_latencies_ms.items()
+        },
     }
 
 

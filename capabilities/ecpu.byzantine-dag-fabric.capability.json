@@ -15,7 +15,7 @@
     },
     {
       "identity": "filevisor.range-bus-session",
-      "optional": true,
+      "optional": false,
       "version_constraint": ">=1.0.0,<2.0.0"
     }
   ],
@@ -28,11 +28,13 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "f47b0d4da5508a4359213109f6b9af6444aa738f992676ec438afc1804f36ca5"
+      "sha256": "6597fc036079fdf7b38824f87f45c3df15ce329e8a3dcff81aacfbefaec98ea5",
+      "size_bytes": 87571
     }
   ],
   "identity": "ecpu.byzantine-dag-fabric",
   "input_contract": {
+    "media_type": "application/json",
     "properties": {
       "quorum_size": {
         "minimum": 2,
@@ -53,6 +55,7 @@
         "type": "integer"
       }
     },
+    "required_fields": [],
     "schema": "vl.contract.v1",
     "type": "object"
   },
@@ -115,6 +118,7 @@
     "Quarantines ONLY Byzantine CONFLICT peers; silent NEITHER peers are never conflated into quarantine"
   ],
   "output_contract": {
+    "media_type": "application/json",
     "properties": {
       "audit_receipt_sha256": {
         "max_length": 64,
@@ -141,10 +145,11 @@
         },
         "type": "array"
       },
-      "observation_ratio": {
-        "maximum": 1,
+      "observation_ratio_ppm": {
+        "maximum": 1000000,
         "minimum": 0,
-        "type": "number"
+        "type": "integer",
+        "unit": "parts_per_million"
       },
       "quarantined_peers": {
         "items": {
@@ -180,7 +185,8 @@
       },
       "total_elapsed_ms": {
         "minimum": 0,
-        "type": "number"
+        "type": "integer",
+        "unit": "milliseconds"
       },
       "total_resource_bytes": {
         "minimum": 1,
@@ -196,7 +202,7 @@
       "audit_receipt_sha256",
       "total_bytes_observed",
       "total_resource_bytes",
-      "observation_ratio",
+      "observation_ratio_ppm",
       "quarantined_peers",
       "stalled_neither_peers",
       "honest_peers",
@@ -211,8 +217,9 @@
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "bbbc164c8f568d20318f546868c95452053dc4a81a472397b08f2b7a7989c47f",
-    "producer": "E-CPU"
+    "envelope_sha256": "3444ceef2609c16741a15830892903bc09fa61b78ff2e157220b5661026359a1",
+    "producer": "E-CPU",
+    "supersedes": "ecpu.byzantine-dag-fabric@1.0.0"
   },
   "resource_requirements": {
     "deterministic": true,
@@ -223,7 +230,7 @@
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "E-CPU",
-  "source_revision": "eb47f86e88daf1c02b589528490c00431ff84c8f",
+  "source_revision": "3c14625e7994b7732b0b2b367666d9d26272e737",
   "verification_evidence": {
     "failed_count": 0,
     "passed": true,
@@ -231,5 +238,5 @@
     "status": "verified",
     "suite": "tests/test_byzantine_dag_fabric.py"
   },
-  "version": "1.0.0"
+  "version": "2.0.0"
 }
