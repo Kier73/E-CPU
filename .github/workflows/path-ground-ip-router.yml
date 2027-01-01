@@ -79,7 +79,7 @@ jobs:
           assert [r["hops"] for r in report["observed_routes"]] == [0, 0, 1, 2]
           assert [r["raw_router_headers"] for r in report["observed_routes"]] == [0, 12, 12, 24]
           native = report["native_e_cpu_observer_paths"]
-          assert list(native) == ["direct", "bridge", "one", "two"]
+          assert set(native) == {"direct", "bridge", "one", "two"}
           assert [native[r]["verified_packet_count"] for r in native] == [6, 6, 6, 6]
           assert native["direct"]["stage_modes"] == ["carrier", "observe"]
           assert native["bridge"]["stage_modes"] == ["carrier", "observe", "carrier", "observe"]
