@@ -267,7 +267,7 @@ class HypervisorRequest:
         """Mathematics: require any control-plane intent projection to be detached finite JSON."""
         if self.intent_projection is not None:
             expected_kinds = {
-                "cpu register arithmetic instruction scheduling program execution virtual layer pure operator transformation": "mailcpu.virtual-layer.intent.v1",
+                "cpu register arithmetic instruction scheduling program execution virtual layer pure operator transformation": "mailcpu.virtual-layer.intent.v2",
                 "forward network packet for federated computation": "mailcpu.computational-fabric.intent.v1",
                 "receive network request for local computational execution": "mailcpu.computational-fabric.intent.v1",
             }
