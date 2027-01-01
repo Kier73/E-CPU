@@ -26,7 +26,7 @@ Neither a link nor a page digest is permission to execute referenced code. An ar
 - E-CPU `mailcpu.observer_path_evidence`, `mailcpu.observer_orbit`, `mailcpu.semantic_translation`: native Ground/observer/receipt representation, accepted by local policy, with no shadow authority.
 - `mailcpu.latent_path_capacity`: finite observation against model conjectures, a guide to explicit evidence scope.
 - Internet-001/002/003: public HTTPS and native Internet service observations with separate remote object identity and local verification.
-- In-Formation-Space `passive-orbit-cache/pon003_navigate.py`: URL restriction, bounded GET and independent source-byte verification.
+- In-Formation-Space [pon003_navigate.py](https://github.com/Kier73/In-Formation-Space/blob/56e872e8f2e2595bb43ac2c73d85490e83079741/experiments/passive-orbit-cache/pon003_navigate.py): URL restriction, bounded GET and independent source-byte verification.
 - GitHub Actions provides separate public-Internet-connected observer/verifier processes with read-only repository permissions. The tool execution runtime used to author this experiment has no functional external DNS, so the hosted run is the **live repo execution gate**.
 
 ## Reproduce

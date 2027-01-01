@@ -9,7 +9,7 @@ Can E-CPU treat a complete modern Transformer layer as a *Ground-directed observ
 ## Research sources and exact identities
 
 - **Numerical checkpoint:** `Qwen/Qwen3-0.6B` at immutable revision `167b8104f88905a951069f5f95f9776908da5f68`; Apache-2.0. [Pinned config](https://huggingface.co/Qwen/Qwen3-0.6B/blob/167b8104f88905a951069f5f95f9776908da5f68/config.json).
-- **Independent neural-structure reader:** `Kier73/In-Formation-Space` commit `c9716242725be65937fda1dd7b6cb778ca1def91`, module `experiments/external_neural_structure_reading/hub.py` (HFR-001).
+- **Independent neural-structure reader:** [`Kier73/In-Formation-Space`](https://github.com/Kier73/In-Formation-Space/tree/56e872e8f2e2595bb43ac2c73d85490e83079741) commit `56e872e8f2e2595bb43ac2c73d85490e83079741`, module [hub.py](https://github.com/Kier73/In-Formation-Space/blob/56e872e8f2e2595bb43ac2c73d85490e83079741/experiments/external_neural_structure_reading/hub.py) (HFR-001).
 - **E-CPU**: HFG-001 `HFModelGround`, MWS-001 exact `ModelWeightSnapshot`, `ComputationalObjectStore`, existing `VirtualLayerRuntime` / Hypervisor and `NavigableComputationDAG`.
 - **Mathematical reference:** separate PyTorch implementation of a Qwen3 dense decoder layer, explicitly evaluating **FP32 arithmetic on BF16-decoded pretrained weights**. This is not a BF16 bit-exact reproduction of an optimized GPU inference kernel.
 

@@ -69,7 +69,7 @@ The changes intentionally preserve existing semantic contracts:
 - `tests/test_network.py`: retain an explicit exhaustive host-socket allowlist that includes the separately implemented federated mTLS adapter.
 - `tests/test_computational_fabric.py`: supply a transport-owned `SocketListener` where the authenticated peer listener requires it, and expose typed child-dispatch failures in the multi-host regression.
 - `mailcpu/__init__.py`: declare already imported multiply/frontier/placement APIs in `__all__`.
-- `docs/TRANSFERABLE_EXECUTION_CLAIMS.md`: identify `claims.json` as a generated **runtime** artifact, not a tracked source file.
+- `docs/TRANSFERABLE_EXECUTION_CLAIMS.md`: identify claims.json as a generated **runtime** artifact, not a tracked source file.
 - `mailcpu/computational_fabric_forwarding.py`: retain small receiver-reconstructed goals verbatim; represent oversized goals by canonical SHA-256 and bounded kind in the 4 KiB control plane while the exact full envelope remains committed and receiver-validated. A new focused regression checks content identity and tamper sensitivity.
 - `tests/test_observed_orbit_pipeline.py`: use a witnessed modular wrap for positive Ground recovery and explicitly retain the correct `FITTED` refusal for an unwrapped progression. Do **not** weaken `StructuralMemoryRegistry.propose_trace` admission.
 
