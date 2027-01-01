@@ -62,6 +62,30 @@ class FiniteObservation:
             "labels": list(self.labels),
         })).hexdigest()
 
+    def to_manifest(self) -> dict[str, object]:
+        """Return the shared JSON contract consumed by independent interpreters."""
+        return {
+            "schema": "mailcpu.finite-observation.v1",
+            "observer_id": self.observer_id,
+            "labels": list(self.labels),
+            "digest": self.digest,
+        }
+
+    @classmethod
+    def from_manifest(cls, manifest: object) -> "FiniteObservation":
+        """Load a shared observer manifest only when its schema and digest verify."""
+        required = {"schema", "observer_id", "labels", "digest"}
+        if type(manifest) is not dict or set(manifest) != required:
+            raise ObservationRefused("observer manifest has an invalid field set")
+        if manifest["schema"] != "mailcpu.finite-observation.v1":
+            raise ObservationRefused("unsupported observer manifest schema")
+        if type(manifest["labels"]) is not list or type(manifest["digest"]) is not str:
+            raise ObservationRefused("observer manifest has invalid label or digest fields")
+        observer = cls(manifest["observer_id"], tuple(manifest["labels"]))
+        if manifest["digest"] != observer.digest:
+            raise ObservationRefused("observer manifest digest mismatch")
+        return observer
+
     @property
     def class_count(self) -> int:
         return len({_canonical(label) for label in self.labels})
