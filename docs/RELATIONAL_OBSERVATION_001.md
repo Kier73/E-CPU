@@ -78,3 +78,16 @@ costs remain separate quantities to measure.
 The result is a candidate computational primitive: select a small family of
 communication paths whose combined observations resolve the distinctions
 required by a downstream interpreter.
+
+
+## Cross-repository interchange
+
+FiniteObservation exports a strict JSON manifest under schema
+mailcpu.finite-observation.v1. The manifest carries observer_id, the complete
+ordered label vector, and a SHA-256 digest over the canonical schema/identity/
+labels tuple. from_manifest rejects missing or extra fields, unsupported
+schemas, malformed labels, and digest mismatches.
+
+VGI implements the same schema and canonicalization. Both repositories pin
+the same known-answer digest in tests, making this a concrete serialization
+contract rather than a prose-only agreement.
