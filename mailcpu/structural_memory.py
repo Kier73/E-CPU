@@ -571,6 +571,11 @@ class StructuralMemoryReadReceipt:
             "cache_hit": self.cache_hit,
         }
 
+    @property
+    def digest(self) -> str:
+        """Digest the complete immutable read receipt, including its provenance and cache evidence."""
+        return _digest(self.to_dict())
+
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "StructuralMemoryReadReceipt":
         """Reconstruct one typed structural read receipt. Mathematics: invert the full provenance projection without dropping its cache and evidence attributes."""
