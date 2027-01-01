@@ -866,11 +866,38 @@ class ObservationGroundBuilder:
         if not isinstance(domain, str) or not domain.strip():
             raise StateSpacePipelineError("Ground domain must be non-empty text")
         extras = {} if context_extensions is None else dict(context_extensions)
-        if "observed_orbit" in extras:
-            raise StateSpacePipelineError("observed_orbit context is reserved for the exact trace binding")
+        if "observed_orbit" in extras or "scheduler_coordinate_map" in extras:
+            raise StateSpacePipelineError("observed_orbit and scheduler_coordinate_map context are reserved for the exact trace binding")
+        if trace.samples[0].logical_time != base_ground.coordinate:
+            raise StateSpacePipelineError("observed trace must begin at the base Virtual Ground scheduler coordinate")
+        logical_times = tuple(sample.logical_time for sample in trace.samples)
+        strides = tuple(right - left for left, right in zip(logical_times, logical_times[1:]))
+        if not strides or any(stride <= 0 for stride in strides):
+            raise StateSpacePipelineError("observed trace must provide at least two strictly ordered scheduler samples")
+        if len(set(strides)) == 1:
+            coordinate_map = {
+                "schema": "mailcpu.scheduler-coordinate-map.v1",
+                "scheduler_id": scheduler_id,
+                "base_tick": base_ground.coordinate,
+                "base_offset": 0,
+                "mode": "affine",
+                "sample_count": len(trace.samples),
+                "tick_stride": strides[0],
+            }
+        else:
+            coordinate_map = {
+                "schema": "mailcpu.scheduler-coordinate-map.v1",
+                "scheduler_id": scheduler_id,
+                "base_tick": base_ground.coordinate,
+                "base_offset": 0,
+                "mode": "explicit",
+                "sample_count": len(trace.samples),
+                "pairs": [[sample.logical_time, sample.coordinate] for sample in trace.samples],
+            }
         extensions = {
             **extras,
             "observed_orbit": trace.context_binding,
+            "scheduler_coordinate_map": coordinate_map,
         }
         context = contextual_orbit_context(
             system_identity,
