@@ -18,7 +18,7 @@
       "pythonpath": [
         "."
       ],
-      "sha256": "25af3329124ba1b9fb084d4452478a52b723a30fb119ec60b206d66b85fca02b"
+      "sha256": "f47b0d4da5508a4359213109f6b9af6444aa738f992676ec438afc1804f36ca5"
     }
   ],
   "identity": "ecpu.sheaf-belnap-quorum-verifier",
@@ -93,7 +93,7 @@
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "7c1c8245f08fabae8cea390085940776b20710167d170896f55970a446e000cc",
+    "envelope_sha256": "06af76fce4a5e50f6bdcc089dd30aa2b19be60898947598d462bc14400601608",
     "producer": "E-CPU"
   },
   "resource_requirements": {
@@ -104,7 +104,7 @@
   },
   "schema": "vl.capability-envelope.v1",
   "source_repository": "E-CPU",
-  "source_revision": "0cfe139d2dd6fa2438ace0d81824800b4f725721",
+  "source_revision": "eb47f86e88daf1c02b589528490c00431ff84c8f",
   "verification_evidence": {
     "failed_count": 0,
     "passed": true,
