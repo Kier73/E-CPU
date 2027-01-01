@@ -111,8 +111,9 @@ def check_prose() -> Findings:
     return Findings("prose")
 
 
-def check_docstrings() -> Findings:
+def check_docstrings(*, allow_documentation_debt: bool = False) -> Findings:
     findings = Findings("docstrings")
+    debt: dict[str, int] = {}
     for path in _python_files():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -121,12 +122,21 @@ def check_docstrings() -> Findings:
             if node.name.startswith("__") and node.name.endswith("__"):
                 continue
             docstring = ast.get_docstring(node)
+            rule = None
             if not docstring:
-                findings.add(path, node.lineno, node.name, "missing docstring")
+                rule = "missing docstring"
             elif "Mathematics:" not in docstring:
-                findings.add(path, node.lineno, node.name, "missing governing mathematics annotation")
+                rule = "missing governing mathematics annotation"
+            if rule is None:
+                continue
+            if allow_documentation_debt:
+                debt[rule] = debt.get(rule, 0) + 1
+            else:
+                findings.add(path, node.lineno, node.name, rule)
+    if allow_documentation_debt and debt:
+        summary = ", ".join(f"{count} {rule}" for rule, count in sorted(debt.items()))
+        print(f"[WARN] legacy documentation debt remains ({summary}); run without --allow-docstring-debt for the strict audit.")
     return findings
-
 
 
 def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
@@ -160,27 +170,38 @@ def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
                 targets.append((line_number, target))
     return targets
 
+
 def check_links() -> Findings:
+    """Check actual Markdown destinations, not filenames mentioned as code."""
     findings = Findings("links")
-    pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|mca|json|yml))`")
-    for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
-        text = path.read_text(encoding="utf-8")
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            if path.name == "verify_repo.py":
+    for path in _markdown_files():
+        source = path.read_text(encoding="utf-8")
+        for line_number, target in _markdown_link_targets(source):
+            if target.startswith(("http://", "https://", "mailto:", "data:", "//", "#")):
                 continue
-            for target in pattern.findall(line):
-                if target.startswith(("http://", "https://")):
-                    continue
-                resolved = _resolve_reference(path, target)
-                if resolved is not None and not resolved.exists():
-                    findings.add(path, line_number, target, "link target does not exist")
+            local_target = target.split("#", 1)[0].split("?", 1)[0]
+            if not local_target:
+                continue
+            resolved = _resolve_reference(path, local_target)
+            if resolved is not None and not resolved.exists():
+                findings.add(path, line_number, target, "link target does not exist")
     return findings
 
 
 def _resolve_reference(source: Path, target: str) -> Path | None:
-    """Mathematics: resolve `target` over the candidate set `{ROOT/target, source.parent/target, DOCS/target}`, returning the first candidate that exists and otherwise the repository-root candidate."""
+    """Mathematics: resolve explicit paths from the repository root and bare filenames from known package, test, workflow, and documentation roots."""
 
-    candidates = [ROOT / target, source.parent / target, DOCS / target]
+    if "/" in target or "\\" in target:
+        candidates = [ROOT / target, source.parent / target, DOCS / target]
+    else:
+        candidates = [
+            PACKAGE / target,
+            ROOT / "tests" / target,
+            ROOT / ".github" / "workflows" / target,
+            ROOT / target,
+            source.parent / target,
+            DOCS / target,
+        ]
     for candidate in candidates:
         if candidate.exists():
             return candidate
@@ -217,13 +238,18 @@ def check_secrets() -> Findings:
     return findings
 
 
-def check_invariants() -> Findings:
+def check_invariants(*, include_docstrings: bool = True) -> Findings:
     findings = Findings("invariants")
     sys.path.insert(0, str(ROOT / "scripts"))
     from verify_invariants import verify as verify_invariants  # noqa: PLC0415
 
-    for problem in verify_invariants():
+    for problem in verify_invariants(include_docstrings=include_docstrings):
         findings.add(DOCS / "INVARIANTS.md", problem.line, problem.message, problem.rule)
+    if not include_docstrings:
+        debt_problems = verify_invariants(include_docstrings=True)
+        debt = sum(problem.rule in {"missing docstring", "missing governing mathematics annotation"} for problem in debt_problems)
+        if debt:
+            print(f"[WARN] {debt} existing docstring gaps remain; run without --allow-docstring-debt for the strict audit.")
     return findings
 
 
@@ -290,6 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="append", choices=sorted(CHECKS), help="run only the named check")
     parser.add_argument("--list", action="store_true", help="list available checks and exit")
+    parser.add_argument("--allow-docstring-debt", action="store_true", help="report legacy docstring gaps without blocking functional conformance")
     arguments = parser.parse_args(argv)
 
     if arguments.list:
@@ -300,7 +327,12 @@ def main(argv: list[str] | None = None) -> int:
     selected = arguments.check or sorted(CHECKS)
     total = 0
     for name in selected:
-        findings = CHECKS[name]()
+        if name == "invariants":
+            findings = check_invariants(include_docstrings=not arguments.allow_docstring_debt)
+        elif name == "docstrings":
+            findings = check_docstrings(allow_documentation_debt=arguments.allow_docstring_debt)
+        else:
+            findings = CHECKS[name]()
         status = "FAIL" if findings else "ok"
         print(f"[{status}] {name} ({len(findings.items)} finding(s))")
         for item in findings.items[:200]:
