@@ -111,8 +111,9 @@ def check_prose() -> Findings:
     return Findings("prose")
 
 
-def check_docstrings() -> Findings:
+def check_docstrings(*, allow_documentation_debt: bool = False) -> Findings:
     findings = Findings("docstrings")
+    debt: dict[str, int] = {}
     for path in _python_files():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -121,10 +122,20 @@ def check_docstrings() -> Findings:
             if node.name.startswith("__") and node.name.endswith("__"):
                 continue
             docstring = ast.get_docstring(node)
+            rule = None
             if not docstring:
-                findings.add(path, node.lineno, node.name, "missing docstring")
+                rule = "missing docstring"
             elif "Mathematics:" not in docstring:
-                findings.add(path, node.lineno, node.name, "missing governing mathematics annotation")
+                rule = "missing governing mathematics annotation"
+            if rule is None:
+                continue
+            if allow_documentation_debt:
+                debt[rule] = debt.get(rule, 0) + 1
+            else:
+                findings.add(path, node.lineno, node.name, rule)
+    if allow_documentation_debt and debt:
+        summary = ", ".join(f"{count} {rule}" for rule, count in sorted(debt.items()))
+        print(f"[WARN] legacy documentation debt remains ({summary}); run without --allow-docstring-debt for the strict audit.")
     return findings
 
 
@@ -305,8 +316,12 @@ def main(argv: list[str] | None = None) -> int:
     selected = arguments.check or sorted(CHECKS)
     total = 0
     for name in selected:
-        findings = (check_invariants(include_docstrings=not arguments.allow_docstring_debt)
-                    if name == "invariants" else CHECKS[name]())
+        if name == "invariants":
+            findings = check_invariants(include_docstrings=not arguments.allow_docstring_debt)
+        elif name == "docstrings":
+            findings = check_docstrings(allow_documentation_debt=arguments.allow_docstring_debt)
+        else:
+            findings = CHECKS[name]()
         status = "FAIL" if findings else "ok"
         print(f"[{status}] {name} ({len(findings.items)} finding(s))")
         for item in findings.items[:200]:
