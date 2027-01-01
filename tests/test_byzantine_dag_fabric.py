@@ -367,13 +367,18 @@ def test_capability_entrypoints_execute_and_verify() -> None:
             "resource_size_bytes": 262_144,
             "slice_bytes": 1024,
             "quorum_size": 2,
-            "rpc_timeout_seconds": 0.2,
+            "rpc_timeout_milliseconds": 200,
         }
     )
     assert dag_out["status"] == "verified"
     assert dag_out["audit_verified"] is True
     assert dag_out["dag_complete"] is True
     assert dag_out["total_bytes_observed"] < dag_out["total_resource_bytes"]
+    assert type(dag_out["observation_ratio_ppm"]) is int
+    assert 0 <= dag_out["observation_ratio_ppm"] <= 1_000_000
+    assert type(dag_out["total_elapsed_ms"]) is int
+    assert all(type(value) is int for value in dag_out["byzantine_detection_latencies_ms"].values())
+    assert "observation_ratio" not in dag_out
     assert dag_out["quarantined_peers"] == ["peer-byz-corrupt", "peer-byz-etag", "peer-byz-forged"]
     assert dag_out["stalled_neither_peers"] == ["peer-silent"]
 
