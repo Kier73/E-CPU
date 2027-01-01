@@ -877,7 +877,16 @@ class ComputationalFabricForwardingClient:
             or not result.executed
             or not isinstance(result.effect, Mapping)
         ):
-            raise ComputationalFabricForwardingError("next peer did not return an executed local Hypervisor ALLOW result")
+            raise ComputationalFabricForwardingError(
+                "next peer did not return an executed local Hypervisor ALLOW result: "
+                f"source={result.source!r} (expected {self.local_peer_id!r}), "
+                f"channel={result.channel!r} (expected {child.channel_id!r}), "
+                f"sequence={result.sequence!r} (expected {child.origin_sequence!r}), "
+                f"logical_time={result.logical_time!r} (expected {child.logical_time!r}), "
+                f"action={getattr(result.action, 'value', result.action)!r}, "
+                f"domain={getattr(result.domain, 'value', result.domain)!r}, "
+                f"executed={result.executed!r}, effect_type={type(result.effect).__name__}"
+            )
         if (
             result.effect.get("kind") != COMPUTATIONAL_FABRIC_FORWARD_RESULT_KIND
             or not isinstance(result.effect.get("receipt"), Mapping)
