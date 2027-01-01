@@ -236,7 +236,8 @@ def check_invariants(*, include_docstrings: bool = True) -> Findings:
     for problem in verify_invariants(include_docstrings=include_docstrings):
         findings.add(DOCS / "INVARIANTS.md", problem.line, problem.message, problem.rule)
     if not include_docstrings:
-        debt = sum(problem.rule == "missing docstring" for problem in verify_invariants(include_docstrings=True))
+        debt_problems = verify_invariants(include_docstrings=True)
+        debt = sum(problem.rule in {"missing docstring", "missing governing mathematics annotation"} for problem in debt_problems)
         if debt:
             print(f"[WARN] {debt} existing docstring gaps remain; run without --allow-docstring-debt for the strict audit.")
     return findings
