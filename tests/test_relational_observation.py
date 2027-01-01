@@ -79,6 +79,8 @@ class RelationalObservationTests(unittest.TestCase):
         plan = minimal_distinguishing_family(a, b, redundant)
         self.assertIsNotNone(plan)
         self.assertEqual(plan.selected_ids, ("a", "b"))
+        self.assertEqual(plan.candidate_ids, ("a", "b", "redundant"))
+        self.assertEqual(plan.candidate_digests, (a.digest, b.digest, redundant.digest))
         self.assertEqual(plan.pair_count, 6)
         self.assertGreaterEqual(plan.combinations_examined, 3)
 
