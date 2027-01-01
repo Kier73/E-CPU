@@ -267,12 +267,19 @@ class HypervisorRequest:
         """Mathematics: require any control-plane intent projection to be detached finite JSON."""
         if self.intent_projection is not None:
             expected_kinds = {
-                "cpu register arithmetic instruction scheduling program execution virtual layer pure operator transformation": "mailcpu.virtual-layer.intent.v1",
-                "forward network packet for federated computation": "mailcpu.computational-fabric.intent.v1",
-                "receive network request for local computational execution": "mailcpu.computational-fabric.intent.v1",
+                "cpu register arithmetic instruction scheduling program execution virtual layer pure operator transformation": {
+                    "mailcpu.virtual-layer.intent.v1",
+                    "mailcpu.virtual-layer.intent.v2",
+                },
+                "forward network packet for federated computation": {
+                    "mailcpu.computational-fabric.intent.v1",
+                },
+                "receive network request for local computational execution": {
+                    "mailcpu.computational-fabric.intent.v1",
+                },
             }
-            expected_kind = expected_kinds.get(self.operation)
-            if expected_kind is None:
+            accepted_kinds = expected_kinds.get(self.operation)
+            if accepted_kinds is None:
                 raise ClassifierError("compact intent projection is reserved for receiver-verified Virtual Layer or computational-fabric events")
             if not isinstance(self.intent_projection, Mapping):
                 raise ClassifierError("intent_projection must be a mapping or None")
@@ -283,7 +290,7 @@ class HypervisorRequest:
                 raise ClassifierError("intent_projection must be canonical finite JSON") from exc
             if len(encoded_projection) > 4096:
                 raise ClassifierError("intent projection exceeds its 4096-byte control-plane bound")
-            if detached.get("kind") != expected_kind:
+            if detached.get("kind") not in accepted_kinds:
                 raise ClassifierError("intent projection has an unsupported schema for this operation")
             object.__setattr__(self, "intent_projection", detached)
 
