@@ -133,6 +133,16 @@ from .reliability import (
     ReliableChannelError,
     ReliableChannelWouldBlock,
 )
+from .relational_observation import (
+    DistinguishingPlan,
+    FiniteObservation,
+    JointObservation,
+    ObservationRefused,
+    distinguishability_gain,
+    join_observations,
+    minimal_distinguishing_family,
+    observation_synergy,
+)
 from .observation import (
     ObservationError,
     ObservationAuthorityPolicy,
@@ -1988,4 +1998,12 @@ __all__ = [
     "MonoidTransfer",
     "TROP_NEG_INF",
     "admit_aliasing_free_block",
+    "DistinguishingPlan",
+    "FiniteObservation",
+    "JointObservation",
+    "ObservationRefused",
+    "distinguishability_gain",
+    "join_observations",
+    "minimal_distinguishing_family",
+    "observation_synergy",
 ]
