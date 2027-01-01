@@ -103,6 +103,7 @@ class FiniteObservation:
         return self.class_count == self.ground_size
 
     def distinguishes(self, left: int, right: int) -> bool:
+        """Return whether this observer separates two in-range Ground states."""
         if any(type(x) is not int or not 0 <= x < self.ground_size
                for x in (left, right)):
             raise ObservationRefused("state index outside Ground")
@@ -159,6 +160,7 @@ class JointObservation:
         return self.class_count == self.ground_size
 
     def distinguishes(self, left: int, right: int) -> bool:
+        """Return whether this observer separates two in-range Ground states."""
         if any(type(x) is not int or not 0 <= x < self.ground_size
                for x in (left, right)):
             raise ObservationRefused("state index outside Ground")
