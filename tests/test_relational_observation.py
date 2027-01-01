@@ -13,6 +13,17 @@ from mailcpu.relational_observation import (
 
 
 class RelationalObservationTests(unittest.TestCase):
+    def test_shared_manifest_round_trip_and_digest_tampering_refusal(self):
+        observer = FiniteObservation("observer", ("north", "south", None, "north"))
+        manifest = observer.to_manifest()
+        restored = FiniteObservation.from_manifest(manifest)
+        self.assertEqual(restored, observer)
+        self.assertEqual(restored.digest, observer.digest)
+        tampered = dict(manifest)
+        tampered["labels"] = ["north", "north", None, "north"]
+        with self.assertRaises(ObservationRefused):
+            FiniteObservation.from_manifest(tampered)
+
     def test_public_package_exports_match_module_api(self):
         self.assertIs(mailcpu.FiniteObservation, FiniteObservation)
         self.assertIs(mailcpu.join_observations, join_observations)
