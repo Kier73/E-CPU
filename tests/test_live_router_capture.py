@@ -127,7 +127,7 @@ def test_capture_time_signer_refuses_a_repeated_sensor_clock_tick(tmp_path):
     signer = CaptureTimeSigner(plan, key)
     frame = f["raw"][0]["frames"][0]
     raw = bytes.fromhex(frame["raw_hex"])
-    with patch("mailcpu.live_router_capture.time.monotonic_ns", side_effect=[100, 100]):
+    with patch("mailcpu.live_router_capture.time.monotonic_ns", return_value=100):
         signer.observe(frame["side"], frame["interface"], raw)
         with pytest.raises(CaptureTimeRefused, match="clock did not advance"):
             signer.observe(frame["side"], frame["interface"], raw)
