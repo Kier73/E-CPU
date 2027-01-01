@@ -90,6 +90,8 @@ class RelationalObservationTests(unittest.TestCase):
     def test_invalid_labels_and_indices_refuse(self):
         with self.assertRaises(ObservationRefused):
             FiniteObservation("bad", (0, [], 1))
+        with self.assertRaises(ObservationRefused):
+            FiniteObservation("surrogate", ("\\ud800", "x"))
         observer = FiniteObservation("ok", ("x", "y"))
         with self.assertRaises(ObservationRefused):
             observer.distinguishes(True, 1)
