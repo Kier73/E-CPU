@@ -911,12 +911,12 @@ class VirtualLayerRuntime:
     ) -> dict[str, object]:
         """Mathematics: project semantic intent and resource coordinates while binding the complete bulk input by digest."""
         projection: dict[str, object] = {
-            "kind": "mailcpu.virtual-layer.intent.v1",
+            "kind": "mailcpu.virtual-layer.intent.v2",
             "workload_id": workload.workload_id,
             "workload_digest": workload.digest,
             "system": workload.system.snapshot(),
             "ground": workload.ground.to_dict(),
-            "intention": _copy_json(dict(workload.intention), "workload intention"),
+            "intention_digest": _digest(dict(workload.intention), "workload intention"),
             "operator_id": spec.operator_id,
             "operator_version": spec.version,
             "operator_contract_digest": spec.digest,
