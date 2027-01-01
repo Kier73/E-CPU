@@ -248,7 +248,10 @@ def minimal_distinguishing_family(
                 bit += 1
         masks.append(mask)
 
-    if not masks or __import__("functools").reduce(int.__or__, masks, 0) != full_mask:
+    available = 0
+    for mask in masks:
+        available |= mask
+    if not masks or available != full_mask:
         return None
 
     examined = 0
