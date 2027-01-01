@@ -84,7 +84,7 @@ def _registry_line_offset(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
-def verify(registry: Path = DEFAULT_REGISTRY) -> list[Problem]:
+def verify(registry: Path = DEFAULT_REGISTRY, *, include_docstrings: bool = True) -> list[Problem]:
     """Mathematics: verify returns the list `P` of registry entries whose named target no longer resolves."""
 
     if not registry.exists():
@@ -145,7 +145,8 @@ def verify(registry: Path = DEFAULT_REGISTRY) -> list[Problem]:
                     Problem(line, "test not identifiable", f"`{identifier}` names `{target}`, which contains no test identifying this invariant")
                 )
 
-    problems.extend(_missing_docstrings())
+    if include_docstrings:
+        problems.extend(_missing_docstrings())
     return problems
 
 
