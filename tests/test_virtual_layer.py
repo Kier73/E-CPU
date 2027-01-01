@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 
 import pytest
 
@@ -38,11 +39,11 @@ def _admitted_ground(operating_system: HeadlessOS):
     return identity, envelope, VirtualGroundRef.from_envelope(envelope)
 
 
-def _workload(identity, ground, *, input_value=None, budget=None, eligible_nodes=("node-a",)):
+def _workload(identity, ground, *, input_value=None, budget=None, eligible_nodes=("node-a",), intention=None):
     """Build a typed one-operator workload against an admitted virtual ground."""
     return VirtualLayerWorkload(
         workload_id="sum-workload-001", system=identity, ground=ground,
-        intention={"goal": {"equals": 9}, "constraints": {"non_negative": True}},
+        intention={"goal": {"equals": 9}, "constraints": {"non_negative": True}} if intention is None else intention,
         operators=(VirtualOperatorRef("core.sum_pair", 1, "cpu"),),
         input_value={"left": 4, "right": 5} if input_value is None else input_value,
         budget=budget or VirtualBudget(max_energy=5000, max_bytes=5000, max_virtual_ticks=100),
@@ -161,7 +162,7 @@ def test_hypervisor_executes_pure_operator_with_local_capability_and_replay_rece
 
 
 def test_intent_projection_is_recomputed_at_the_receiver_and_survives_authorization() -> None:
-    """Mathematics: bind compact control-plane intent to full workload content before local capabilities are granted."""
+    """Mathematics: bind compact control-plane intent by digest before local capabilities are granted."""
     operating_system = HeadlessOS()
     operating_system.hypervisor.classifier = LexicalDecisionModel()
     identity, _, ground = _admitted_ground(operating_system)
@@ -184,8 +185,11 @@ def test_intent_projection_is_recomputed_at_the_receiver_and_survives_authorizat
         "core.sum_pair",
     )
     assert event.request.intent_projection is not None
+    assert event.request.intent_projection["kind"] == "mailcpu.virtual-layer.intent.v2"
     assert event.request.intent_projection["workload_digest"] == workload.digest
     assert event.request.intent_projection["input_digest"] == event.request.payload["input_digest"]
+    assert event.request.intent_projection["intention_digest"]
+    assert "intention" not in event.request.intent_projection
     assert event.request.decision_state()["payload"] == event.request.intent_projection
     assert event.request.decision_state()["payload"] != event.request.payload
 
@@ -195,7 +199,7 @@ def test_intent_projection_is_recomputed_at_the_receiver_and_survives_authorizat
     assert authorized.request.payload == event.request.payload
 
     forged_projection = dict(event.request.intent_projection)
-    forged_projection["intention"] = {"goal": "unrelated operation"}
+    forged_projection["intention_digest"] = "0" * 64
     forged_event = replace(
         event,
         request=replace(event.request, intent_projection=forged_projection),
@@ -203,6 +207,34 @@ def test_intent_projection_is_recomputed_at_the_receiver_and_survives_authorizat
     with pytest.raises(VirtualLayerError, match="intent projection does not match"):
         runtime._prepare_event(operating_system, pid, forged_event)
     assert calls == []
+
+def test_large_intention_is_bound_by_digest_within_projection_budget() -> None:
+    """Mathematics: retain the full intention in the workload while keeping its control-plane projection bounded."""
+    operating_system = HeadlessOS()
+    identity, _, ground = _admitted_ground(operating_system)
+    runtime = VirtualLayerRuntime(_registry([]), "node-a", frozenset({"cpu"}))
+    large_intention = {
+        "goal": {"description": "compose reversible multihop operation " * 200},
+        "constraints": {"non_negative": True},
+    }
+    workload = _workload(identity, ground, intention=large_intention)
+    event = runtime.build_event(
+        "origin",
+        "large-intent",
+        1,
+        workload.logical_time,
+        workload,
+        "core.sum_pair",
+    )
+    projection = event.request.intent_projection
+    assert projection is not None
+    assert projection["kind"] == "mailcpu.virtual-layer.intent.v2"
+    assert projection["intention_digest"]
+    assert "intention" not in projection
+    encoded = json.dumps(projection, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    assert len(encoded) <= 4096
+    assert workload.intention["goal"]["description"].startswith("compose reversible")
+
 
 def test_runtime_refuses_stale_ground_wrong_node_unsupported_substrate_and_budget() -> None:
     """Mathematics: every local execution must match the admitted `(identity, ground, frontier, node, budget)` tuple."""
