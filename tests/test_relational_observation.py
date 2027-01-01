@@ -82,12 +82,10 @@ class RelationalObservationTests(unittest.TestCase):
         self.assertIsNone(minimal_distinguishing_family(a, b))
 
     def test_minimal_family_search_refuses_budget_exhaustion(self):
-        observers = tuple(
-            FiniteObservation(f"observer-{i}", ("0", "0", "1", "1"))
-            for i in range(4)
-        )
+        a = FiniteObservation("a", ("0", "0", "1", "1"))
+        b = FiniteObservation("b", ("0", "1", "0", "1"))
         with self.assertRaises(ObservationRefused):
-            minimal_distinguishing_family(*observers, combination_budget=1)
+            minimal_distinguishing_family(a, b, combination_budget=1)
 
     def test_invalid_labels_and_indices_refuse(self):
         with self.assertRaises(ObservationRefused):
