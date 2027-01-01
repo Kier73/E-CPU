@@ -66,3 +66,43 @@ class RelationalScatteringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExactSpectralDecoderTests(unittest.TestCase):
+    def test_identity_spectrum_decodes_fixed_points(self):
+        from mailcpu.relational_scattering import functional_spectral_moments, decode_cycle_profile
+        identity = PathRelation("identity-spectrum", tuple(range(4)))
+        moments = functional_spectral_moments(identity)
+        self.assertEqual(moments, (4, 4, 4, 4))
+        self.assertEqual(decode_cycle_profile(moments), (4, 0, 0, 0))
+
+    def test_single_four_cycle_decodes_exactly(self):
+        from mailcpu.relational_scattering import functional_spectral_moments, decode_cycle_profile
+        cycle = PathRelation("four-cycle", (1, 2, 3, 0))
+        moments = functional_spectral_moments(cycle)
+        self.assertEqual(moments, (0, 0, 0, 4))
+        self.assertEqual(decode_cycle_profile(moments), (0, 0, 0, 1))
+
+    def test_cycle_decoder_ignores_transient_trees_as_expected(self):
+        from mailcpu.relational_scattering import functional_spectral_moments, decode_cycle_profile
+        relation = PathRelation("one-fixed-one-two-cycle", (0, 2, 1, 1))
+        moments = functional_spectral_moments(relation)
+        self.assertEqual(moments, (1, 3, 1, 3))
+        self.assertEqual(decode_cycle_profile(moments), (1, 1, 0, 0))
+
+    def test_spectrum_is_invariant_under_state_relabeling(self):
+        from mailcpu.relational_scattering import functional_spectral_moments
+        table = (1, 2, 1, 3)
+        original = PathRelation("original", table)
+        permutation = (2, 0, 3, 1)
+        inverse = tuple(permutation.index(i) for i in range(4))
+        conjugate = tuple(permutation[table[inverse[x]]] for x in range(4))
+        relabeled = PathRelation("relabeled", conjugate)
+        self.assertEqual(functional_spectral_moments(original),
+                         functional_spectral_moments(relabeled))
+
+    def test_invalid_moment_sequences_refuse(self):
+        from mailcpu.relational_scattering import decode_cycle_profile
+        for moments in ((0, 1), (-1, 0), (True, 1), ()):
+            with self.assertRaises(RelationalRefused):
+                decode_cycle_profile(moments)
