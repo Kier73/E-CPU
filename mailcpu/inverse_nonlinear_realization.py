@@ -16,6 +16,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from copy import deepcopy
 import importlib
+import os
+from pathlib import Path
+import sys
 import json
 from time import perf_counter_ns
 from typing import Any, Callable, Mapping, Sequence
@@ -41,7 +44,21 @@ class NonlinearRealizationRefused(ValueError):
 
 
 def _cig():
-    """Use exactly the CIG-017 producer and its separate verifier."""
+    """Load the pinned CIG source tree from an explicit checkout, never a copy."""
+    root_value = os.environ.get("IN_FORMATION_SPACE_ROOT")
+    candidates = []
+    if root_value:
+        candidates.append(Path(root_value))
+    package_root = Path(__file__).resolve().parents[1]
+    candidates.extend((
+        package_root / "In-Formation-Space",
+        package_root.parent / "In-Formation-Space",
+    ))
+    for root in candidates:
+        source_path = root / "experiments" / "pnp-ground-navigation" / "cut_intention"
+        if source_path.is_dir() and str(source_path) not in sys.path:
+            sys.path.insert(0, str(source_path))
+            break
     try:
         producer = importlib.import_module("global_sufficiency")
         checker = importlib.import_module("verify_global_sufficiency")

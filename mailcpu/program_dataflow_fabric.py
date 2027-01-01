@@ -1644,6 +1644,10 @@ class ComputationalFabricDataflowBinaryDispatcher:
         from .virtual_layer import VirtualOperatorRef
 
         address = self.address_for(request)
+        operator_reference = address.workload.operator_ref(self.operator_spec.operator_id)
+        structural_references = {
+            reference.binding: reference for reference in operator_reference.structural_memory
+        }
         if route_witness is None:
             if self.timing_probe is None:
                 planned = ComputationalFabricResolver().resolve(
@@ -1712,8 +1716,21 @@ class ComputationalFabricDataflowBinaryDispatcher:
         else:
             with self.timing_probe.measure("origin_round_trip", correlation_id=request.digest):
                 hop_receipt = client.forward(envelope, self.directory)
-        if not isinstance(hop_receipt, ComputationalFabricHopReceipt) or not hop_receipt.succeeded:
-            raise OperationNativeDataflowError("fabric forwarding did not commit a successful terminal execution")
+        if not isinstance(hop_receipt, ComputationalFabricHopReceipt):
+            raise OperationNativeDataflowError(
+                "fabric forwarding returned no typed ComputationalFabricHopReceipt"
+            )
+        if not hop_receipt.succeeded:
+            terminal = hop_receipt
+            while terminal.downstream is not None:
+                terminal = terminal.downstream
+            outcome = terminal.terminal_execution or {}
+            reason = outcome.get("reason") or outcome.get("refusal_reason") or outcome.get("status")
+            raise OperationNativeDataflowError(
+                "fabric forwarding did not commit a successful terminal execution "
+                f"(terminal_peer={terminal.peer_id!r}, status={terminal.status!r}, "
+                f"reason={reason!r}, outcome_keys={sorted(outcome)})"
+            )
         if hop_receipt.operation_digest != envelope.operation_digest:
             raise OperationNativeDataflowError("forwarding receipt belongs to a different semantic operation")
         terminal = hop_receipt
@@ -1768,8 +1785,8 @@ class ComputationalFabricDataflowBinaryDispatcher:
         effect = execution["effect"]
         if (
             effect.get("kind") != "virtual_layer.operator_result"
-            or effect.get("workload_id") != workload.workload_id
-            or effect.get("workload_digest") != workload.digest
+            or effect.get("workload_id") != address.workload.workload_id
+            or effect.get("workload_digest") != address.workload.digest
             or effect.get("operator_id") != self.operator_spec.operator_id
             or effect.get("operator_version") != self.operator_spec.version
             or effect.get("operator_contract_digest") != self.operator_spec.digest

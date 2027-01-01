@@ -130,15 +130,7 @@ def _address_at(
     coordinate: int,
 ) -> ContextualOrbitAddress:
     """Construct the exact contextual address for one relative orbit coordinate."""
-    memory_ref = replace(base_address.structural_memory, coordinate=coordinate)
-    return replace(
-        base_address,
-        coordinate=SchedulerReading(
-            base_address.coordinate.scheduler_id,
-            base_address.base_ground.coordinate + coordinate,
-        ),
-        structural_memory=memory_ref,
-    )
+    return base_address.at_offset(coordinate)
 
 
 def _sequential_value(coordinate: int) -> int:

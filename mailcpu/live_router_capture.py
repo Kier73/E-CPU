@@ -53,6 +53,25 @@ class CaptureTimeRefused(AuthenticatedRouterRefused):
     """One capture-time packet, sensor plan, key or receiver policy is not admitted."""
 
 
+def _next_sensor_monotonic_ns(previous: int) -> int:
+    """Wait briefly for a strictly newer real monotonic clock reading.
+
+    Some Windows clock implementations expose a coarse tick at the call rate
+    used by short capture bursts. Waiting for the clock to advance preserves
+    the sensor-time claim; fabricating previous+1 would not.
+    """
+    deadline = time.time() + 0.25
+    while True:
+        reading = time.monotonic_ns()
+        if reading > previous:
+            return reading
+        if time.time() >= deadline:
+            raise CaptureTimeRefused(
+                "sensor-local monotonic clock did not advance within bounded wait"
+            )
+        time.sleep(0)
+
+
 def _sha(obj: Any) -> str:
     """Mathematics: bind one finite JSON value without claiming physical trust."""
     return sha256(_canonical(obj)).hexdigest()
@@ -160,9 +179,7 @@ class CaptureTimeSigner:
         _packet(self.plan, side, interface, raw)
         if len(self.events) >= FRAME_BUDGET:
             raise CaptureTimeRefused("sensor has exceeded finite packet budget")
-        reading = time.monotonic_ns()
-        if reading <= self.last_ns:
-            raise CaptureTimeRefused("sensor-local monotonic clock did not advance")
+        reading = _next_sensor_monotonic_ns(self.last_ns)
         self.last_ns = reading
         body = {
             "schema": EVENT, "plan_digest": _sha(self.plan),
