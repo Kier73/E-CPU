@@ -1967,14 +1967,19 @@ def execute_byzantine_dag_capability(payload: Mapping[str, Any]) -> dict[str, An
     resource_size = int(payload.get("resource_size_bytes", 524_288))
     slice_bytes = int(payload.get("slice_bytes", 1024))
     quorum_size = int(payload.get("quorum_size", 2))
-    rpc_timeout = float(payload.get("rpc_timeout_seconds", 0.25))
+    timeout_kwargs: dict[str, Any] = {}
+    if "rpc_timeout_milliseconds" in payload:
+        timeout_kwargs["rpc_timeout_milliseconds"] = payload["rpc_timeout_milliseconds"]
+    elif "rpc_timeout_seconds" in payload:
+        # Backward-compatible internal callers; the exported wire contract uses integer milliseconds.
+        timeout_kwargs["rpc_timeout_seconds"] = payload["rpc_timeout_seconds"]
 
     res = run_live_byzantine_dag_scenario(
         resource_size_bytes=resource_size,
         slice_bytes=slice_bytes,
         quorum_size=quorum_size,
-        rpc_timeout_seconds=rpc_timeout,
         attach_headless_os=True,
+        **timeout_kwargs,
     )
     verified = verify_byzantine_dag_audit_receipt(res.audit_receipt)
     return {
