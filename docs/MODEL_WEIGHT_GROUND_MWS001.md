@@ -40,7 +40,7 @@ There are potentially further navigation strategies: sparse deltas from a checkp
 - `ModelParameterSpace` — typed, exact model-family tensor-coordinate Ground, with canonical `RepresentationRef` identity.
 - `ModelWeightSnapshot` — exact tensor-content hashes bound to `ComputationalObjectManifest` descriptors produced by existing `ComputationalObjectStore`. This is an index/reference, **not** StructuralMemoryRegistry admission.
 - `ModelSpaceNavigator` — select a committed reference and read a requested coordinate; returns exact raw bytes and object/parameter identity. A request for an unknown model or coordinate refuses rather than guessing.
-- `ingest_safetensors_snapshot` — stream single or multi-shard, locally provisioned Safetensors snapshot tensors into E-CPU's existing page store, verifying header geometry and an optional `model.safetensors.index.json` mapping. BF16 and other byte-aligned tensor elements retain their exact bits. No arbitrary Python checkpoint execution.
+- `ingest_safetensors_snapshot` — stream single or multi-shard, locally provisioned Safetensors snapshot tensors into E-CPU's existing page store, verifying header geometry and an optional model.safetensors.index.json mapping. BF16 and other byte-aligned tensor elements retain their exact bits. No arbitrary Python checkpoint execution.
 - `verify_all` — verify every parameter object's full SHA-256 without assembling a monolithic model byte array.
 
 **No duplicate page backing, Hypervisor, Ground-certifier, or state-lineage service** is introduced. Snapshot indexing does **not** grant execution rights. The authoritative model/session admission, numerical operators, observer receipts and recovery high-water remain their existing E-CPU responsibilities.
@@ -78,5 +78,5 @@ A *generative* Ground whose law reproduces an exact trained weight tensor is str
 - E-CPU [`docs/WEIGHT_SPACE_PROGRAMMING.md`](WEIGHT_SPACE_PROGRAMMING.md), `mailcpu/weight_space.py`.
 - E-CPU [`docs/COMPUTATIONAL_OBJECTS_AND_TIME.md`](COMPUTATIONAL_OBJECTS_AND_TIME.md), `mailcpu/computational_objects.py`.
 - In-Formation-Space [WSP-002](https://github.com/Kier73/In-Formation-Space/tree/main/experiments/verified-weight-space-realization) (function-preserving weight-space orbits), [SRE-002](https://github.com/Kier73/In-Formation-Space/tree/main/experiments/sparse-encoding-landscape) (exact sparse encodings), and [HFR-002](https://github.com/Kier73/In-Formation-Space/tree/main/experiments/external_neural_structure_reading) (external tensor topology observation).
-- VGI `virtual_ground_interpreter/vgi/neural_topology.py` for explicit, unresolved or verified proof obligations.
+- VGI [`neural_topology.py`](https://github.com/Kier73/Virtual-Ground-Interpreter/blob/8570ab984d3c70b3e1d70074f70737f680399ffd/virtual_ground_interpreter/vgi/neural_topology.py) for explicit, unresolved or verified proof obligations.
 - Safetensors format specification: https://github.com/huggingface/safetensors#format.

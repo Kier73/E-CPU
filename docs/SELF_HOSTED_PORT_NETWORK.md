@@ -80,7 +80,7 @@ for ports in (1, 2):
 PY
 ```
 
-The dedicated `self-hosted-port-network.yml` GitHub Actions workflow runs these checks with Python 3.11 and 3.13 alongside the existing OwnedNetworkFabric and navigation regressions.
+The dedicated `.github/workflows/self-hosted-port-network.yml` GitHub Actions workflow runs these checks with Python 3.11 and 3.13 alongside the existing OwnedNetworkFabric and navigation regressions.
 
 ## What would actually falsify the stronger hypothesis?
 

@@ -54,7 +54,7 @@ python -m pytest -q tests/test_multi_source_fabric_usage.py
 python examples/multi_source_fabric_usage.py --live --output /tmp/msf001-report.json
 ```
 
-`--live` opts into eight bounded GitHub HTTPS GETs for the four source commits and corresponding trees. There are **no downloads of repository files, source code, model weights or Git blobs**. The workflow `source-fabric-usage.yml` runs the focused tests and the live observation on a public GitHub Actions runner with `contents: read` and uploads the resulting report.
+`--live` opts into eight bounded GitHub HTTPS GETs for the four source commits and corresponding trees. There are **no downloads of repository files, source code, model weights or Git blobs**. The workflow `.github/workflows/source-fabric-usage.yml` runs the focused tests and the live observation on a public GitHub Actions runner with `contents: read` and uploads the resulting report.
 
 ## Verified scope and next experiments
 

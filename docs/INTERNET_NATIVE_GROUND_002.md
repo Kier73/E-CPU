@@ -46,7 +46,7 @@ The service itself created commit `M` with **both** `A4` and `B5` as its parents
 | M2 → A4 | behind | ahead 0, behind 7 | A4 | match |
 | Root → M2 | ahead | ahead 11, behind 0 | Root | match |
 
-All nine results come from live GitHub compare operations and were checked against an independent in-process reference. They are preserved with exact SHAs in [`reports/internet_native_ground/internet_002_live_comparisons.json`](../reports/internet_native_ground/internet_002_live_comparisons.json). The commit identifiers and parent bindings are preserved in the **canonical** [`internet_002_graph.json`](../reports/internet_native_ground/internet_002_graph.json), whose receiver-owned SHA-256 is:
+All nine results come from live GitHub compare operations and were checked against an independent in-process reference. They are preserved with exact SHAs in [`reports/internet_native_ground/internet_002_live_comparisons.json`](../reports/internet_native_ground/internet_002_live_comparisons.json). The commit identifiers and parent bindings are preserved in the **canonical** [internet_002_graph.json](../reports/internet_native_ground/internet_002_graph.json), whose receiver-owned SHA-256 is:
 
 ```
 98dfca4156e985feb08cb595ded5f37a92eb826cfe52415e7f5307a959d63347

@@ -5,10 +5,7 @@
 Can an observer select the requested event of a potentially infinite MailCPU
 execution without interpreting and materializing every preceding event?
 
-The supplied peer experiment `send_leap.py` extends the affine state leaper
-(PEER-001) from a final-state result to a **stream-indexed output readout**.
-This integration retains that semantics while making distant observations
-lazy, cost-admitted and independently reconstructable.
+The original peer experiment was described as a stream-indexed extension of the affine state leaper (PEER-001), but its source file is not retained in the current connected repository snapshot. This integration preserves the specified **stream-indexed output readout** semantics while making distant observations lazy, cost-admitted and independently reconstructable.
 
 The relevant distinction is:
 
@@ -142,13 +139,13 @@ linearization.
 
 | Repo | Exact mechanism | Evidence and intended reuse |
 | --- | --- | --- |
-| Virtual-Ground-Interpreter GEOMETRY-FIRST-002/003 | Polynomial features over finite fields; full finite transition-domain checking, or sparse fitting with separately verified symbolic definitions | `vgi/polynomial_lift.py`, `vgi/sparse_polynomial.py`: candidate feature discovery and strict verification |
-| Navigable-Compute NCR-007 | Source Boolean polynomial ANFs, exact pullback closure over GF(2), independently reconstructed feature matrix | `nonlinear_koopman.py`, `nonlinear_koopman_verify.py`: observer-specific nonlinear lifting beyond finite transition enumeration |
-| E-CPU WIRE-001 | Receiver-pinned import and independent mathematical verification of NCR-007 source/ground/result packets | `cross_repository_nonlinear_ground.py`: typed source identity and existing inter-repository transport/admission |
-| In-Formation-Space RCG-005 | Invertible polynomial encoding/decoding around a linear latent evolution, shared vector-time certificate | `conjugate_ground.py`, `capsule.py`: nonlinear conjugacy, portable reconstruction and independent-process verification |
-| VL-64 nonaffine Grounds | Directly witnessed cycles and future-observation-preserving finite-state quotient classes | `discrete_ground.py`, `quotient_ground.py`: exact bounded-state or observer-sufficient fallback |
-| VL-I NOC-001 | Nonlinear MLP sign decision from partial channels with a certified residual bound | `nonlinear_observer_cut.py`: inequality or decision observations when full numerical reconstruction is unnecessary |
-| E-CPU LAW/INTENT | Field recurrence/cycle navigation, observer-equivalent finite-machine formation | `law_certifier.py`, `intention_formed_fabric.py`: pre-existing law and host-admission primitives |
+| Virtual-Ground-Interpreter GEOMETRY-FIRST-002/003 | Polynomial features over finite fields; full finite transition-domain checking, or sparse fitting with separately verified symbolic definitions | [`polynomial_lift.py`](https://github.com/Kier73/Virtual-Ground-Interpreter/blob/8570ab984d3c70b3e1d70074f70737f680399ffd/virtual_ground_interpreter/vgi/polynomial_lift.py), [`sparse_polynomial.py`](https://github.com/Kier73/Virtual-Ground-Interpreter/blob/8570ab984d3c70b3e1d70074f70737f680399ffd/virtual_ground_interpreter/vgi/sparse_polynomial.py): candidate feature discovery and strict verification |
+| Navigable-Compute NCR-007 | Source Boolean polynomial ANFs, exact pullback closure over GF(2), independently reconstructed feature matrix | [`nonlinear_koopman.py`](https://github.com/Kier73/Navigable-Compute/blob/62860d60dbf610c402db6e4e52c8492445cf6254/navigable_compute/nonlinear_koopman.py), [`nonlinear_koopman_verify.py`](https://github.com/Kier73/Navigable-Compute/blob/62860d60dbf610c402db6e4e52c8492445cf6254/navigable_compute/nonlinear_koopman_verify.py): observer-specific nonlinear lifting beyond finite transition enumeration |
+| E-CPU WIRE-001 | Receiver-pinned import and independent mathematical verification of NCR-007 source/ground/result packets | [`cross_repository_nonlinear_ground.py`](../mailcpu/cross_repository_nonlinear_ground.py): typed source identity and existing inter-repository transport/admission |
+| In-Formation-Space RCG-005 | Invertible polynomial encoding/decoding around a linear latent evolution, shared vector-time certificate | [`conjugate_ground.py`](https://github.com/Kier73/In-Formation-Space/blob/56e872e8f2e2595bb43ac2c73d85490e83079741/experiments/real_connectome_ground/continuity/nonlinear_orbit/conjugate_ground.py), [`capsule.py`](https://github.com/Kier73/In-Formation-Space/blob/56e872e8f2e2595bb43ac2c73d85490e83079741/experiments/real_connectome_ground/continuity/nonlinear_orbit/capsule.py), and [The Virtual Layer key-state capsule](https://github.com/Kier73/The-Virtual-Layer/blob/b78358398a4bac1d5002bc3b1d5858c7862bf1a1/The%20Virtual%20Layer/python/vl/capsule.py): nonlinear conjugacy, portable reconstruction, content-addressed cross-substrate state and independent-process verification |
+| VL-64 nonaffine Grounds | Directly witnessed cycles and future-observation-preserving finite-state quotient classes | [`discrete_ground.py`](https://github.com/Kier73/VL-64/blob/10e5d91952c1fdfd0f55804511555e8dd1f847d3/experiments/byte_fabric/discrete_ground.py), [`quotient_ground.py`](https://github.com/Kier73/VL-64/blob/10e5d91952c1fdfd0f55804511555e8dd1f847d3/experiments/byte_fabric/quotient_ground.py): exact bounded-state or observer-sufficient fallback |
+| VL-I NOC-001 | Nonlinear MLP sign decision from partial channels with a certified residual bound | [`nonlinear_observer_cut.py`](https://github.com/Kier73/VL-I/blob/3dcf90b74747a035ec619b872448bc0357faeaea/src/vli/nonlinear_observer_cut.py): inequality or decision observations when full numerical reconstruction is unnecessary |
+| E-CPU LAW/INTENT | Field recurrence/cycle navigation, observer-equivalent finite-machine formation | [`law_certifier.py`](../mailcpu/law_certifier.py), [`intention_formed_fabric.py`](../mailcpu/intention_formed_fabric.py): pre-existing law and host-admission primitives |
 
 All of these have distinct evidential scopes. A complete finite Ground,
 an independently checked symbolic law, an observed recurrence window, and
