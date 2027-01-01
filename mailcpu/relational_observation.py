@@ -54,6 +54,15 @@ class FiniteObservation:
         return len(self.labels)
 
     @property
+    def digest(self) -> str:
+        """Digest the complete observer map and its identity."""
+        return sha256(_canonical({
+            "schema": "mailcpu.finite-observation.v1",
+            "observer_id": self.observer_id,
+            "labels": list(self.labels),
+        })).hexdigest()
+
+    @property
     def class_count(self) -> int:
         return len({_canonical(label) for label in self.labels})
 
@@ -101,7 +110,7 @@ class JointObservation:
                 if label is not None and type(label) not in (str, int, bool):
                     raise ObservationRefused("joint symbols must be strings, integers, booleans, or None")
                 _canonical(label)
-        expected = _digest_partition(self.joint_labels)
+        expected = _digest_partition(self.observer_ids, self.joint_labels)
         if self.partition_digest != expected:
             raise ObservationRefused("joint partition digest mismatch")
 
@@ -132,9 +141,15 @@ class JointObservation:
         return _canonical(self.joint_labels[left]) != _canonical(self.joint_labels[right])
 
 
-def _digest_partition(labels: tuple[tuple[ObservationSymbol, ...], ...]) -> str:
-    return sha256(_canonical({"schema": "mailcpu.joint-observation.v1",
-                              "labels": [list(row) for row in labels]})).hexdigest()
+def _digest_partition(
+    observer_ids: tuple[str, ...],
+    labels: tuple[tuple[ObservationSymbol, ...], ...],
+) -> str:
+    return sha256(_canonical({
+        "schema": "mailcpu.joint-observation.v1",
+        "observer_ids": list(observer_ids),
+        "labels": [list(row) for row in labels],
+    })).hexdigest()
 
 
 def join_observations(*observers: FiniteObservation) -> JointObservation:
@@ -158,7 +173,7 @@ def join_observations(*observers: FiniteObservation) -> JointObservation:
         tuple(observer.labels[state] for observer in observers)
         for state in range(observers[0].ground_size)
     )
-    return JointObservation(ids, labels, _digest_partition(labels))
+    return JointObservation(ids, labels, _digest_partition(ids, labels))
 
 
 def observation_synergy(*observers: FiniteObservation) -> bool:
@@ -182,6 +197,8 @@ def distinguishability_gain(*observers: FiniteObservation) -> int:
 class DistinguishingPlan:
     """A minimum-cardinality observer subset with an exhaustive search receipt."""
     selected_ids: tuple[str, ...]
+    candidate_ids: tuple[str, ...]
+    candidate_digests: tuple[str, ...]
     ground_size: int
     combinations_examined: int
     pair_count: int
@@ -245,15 +262,18 @@ def minimal_distinguishing_family(
                 coverage |= masks[index]
             if coverage == full_mask:
                 selected = tuple(ids[index] for index in indices)
+                candidate_digests = tuple(observer.digest for observer in observers)
                 payload = {
                     "schema": "mailcpu.distinguishing-plan.v1",
                     "selected_ids": list(selected),
+                    "candidate_ids": list(ids),
+                    "candidate_digests": list(candidate_digests),
                     "ground_size": n,
                     "combinations_examined": examined,
                     "pair_count": pair_count,
                 }
                 return DistinguishingPlan(
-                    selected, n, examined, pair_count,
+                    selected, ids, candidate_digests, n, examined, pair_count,
                     sha256(_canonical(payload)).hexdigest(),
                 )
     return None
