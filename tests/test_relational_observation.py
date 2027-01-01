@@ -7,6 +7,7 @@ from mailcpu.relational_observation import (
     distinguishability_gain,
     join_observations,
     observation_synergy,
+    minimal_distinguishing_family,
 )
 
 
@@ -63,6 +64,30 @@ class RelationalObservationTests(unittest.TestCase):
             join_observations(a, b)
         with self.assertRaises(ObservationRefused):
             join_observations(a, FiniteObservation("a", (1, 0, 1, 0)))
+
+
+    def test_minimal_family_search_finds_smallest_joint_observer_set(self):
+        a = FiniteObservation("a", ("0", "0", "1", "1"))
+        b = FiniteObservation("b", ("0", "1", "0", "1"))
+        redundant = FiniteObservation("redundant", ("x", "x", "x", "x"))
+        plan = minimal_distinguishing_family(a, b, redundant)
+        self.assertIsNotNone(plan)
+        self.assertEqual(plan.selected_ids, ("a", "b"))
+        self.assertEqual(plan.pair_count, 6)
+        self.assertGreaterEqual(plan.combinations_examined, 3)
+
+    def test_minimal_family_search_reports_no_cover(self):
+        a = FiniteObservation("a", ("x", "x", "y", "y"))
+        b = FiniteObservation("b", ("u", "u", "v", "v"))
+        self.assertIsNone(minimal_distinguishing_family(a, b))
+
+    def test_minimal_family_search_refuses_budget_exhaustion(self):
+        observers = tuple(
+            FiniteObservation(f"observer-{i}", ("0", "0", "1", "1"))
+            for i in range(4)
+        )
+        with self.assertRaises(ObservationRefused):
+            minimal_distinguishing_family(*observers, combination_budget=1)
 
     def test_invalid_labels_and_indices_refuse(self):
         with self.assertRaises(ObservationRefused):
