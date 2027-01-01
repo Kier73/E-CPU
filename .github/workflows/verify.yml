@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Kier73/FileVisor
-          ref: 68ba7f50e3718a092774e600f75bb333b953826d
+          ref: 0a791332d9499d09bcf8f133377ce86d57c88f96
           path: FileVisor-main
           persist-credentials: false
 
