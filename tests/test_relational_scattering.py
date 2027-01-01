@@ -13,6 +13,24 @@ class RelationalScatteringTests(unittest.TestCase):
         for x in range(8):
             self.assertEqual(cert.apply(x), flip.apply(rotate.apply(x)))
 
+    def test_composition_is_associative_while_evidence_remains_path_specific(self):
+        a = PathRelation("a", (1, 2, 3, 4, 5, 6, 7, 0))
+        b = PathRelation("b", tuple(x ^ 3 for x in range(8)))
+        c = PathRelation("c", tuple((x + 2) % 8 for x in range(8)))
+        left = compose_path((a, b, c))
+        ab = compose_path((a, b))
+        ab_stage = PathRelation("ab", ab.composite_table)
+        right = compose_path((ab_stage, c))
+        self.assertEqual(left.composite_table, right.composite_table)
+        self.assertEqual(left.ground_digest, right.ground_digest)
+        self.assertNotEqual(left.evidence_digest, right.evidence_digest)
+
+    def test_identity_is_left_and_right_unit_for_path_composition(self):
+        identity = PathRelation("identity", tuple(range(8)))
+        stage = PathRelation("stage", tuple((x * 3 + 1) % 8 for x in range(8)))
+        self.assertEqual(compose_path((identity, stage)).composite_table, stage.table)
+        self.assertEqual(compose_path((stage, identity)).composite_table, stage.table)
+
     def test_reversible_composition_has_exact_inverse(self):
         a = PathRelation("xor-1", tuple(x ^ 1 for x in range(8)))
         b = PathRelation("xor-6", tuple(x ^ 6 for x in range(8)))
