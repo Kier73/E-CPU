@@ -96,7 +96,7 @@ A structural-memory binding is read-only. This integration does not replicate me
 For local execution, `execute_operator()` prepares the typed event, asks `HeadlessOS.hypervisor_authorize_event()` to reconstruct local grants, and calls `HypervisorArbitrationLoop.execute()`.
 
 Before the event is submitted for arbitration, `VirtualLayerRuntime` builds a
-compact `mailcpu.virtual-layer.intent.v1` projection. It binds the workload
+compact `mailcpu.virtual-layer.intent.v2` projection. It binds the workload
 identity/digest, E-CPU System and Ground coordinate, declared goal, selected
 operator contract/reference, full input digest and byte extent, pinned
 Structural Memory references, resource budget, logical time, placement and
