@@ -147,7 +147,7 @@ def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
         if in_fence:
             continue
         line = re.sub(r"\x60+[^\x60]*\x60+", "", original)
-        inline = re.finditer(r"! ?\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))(?:\s+[^)]*)?\)", line)
+        inline = re.finditer(r"!?\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))(?:\s+[^)]*)?\)", line)
         for match in inline:
             target = match.group(1) or match.group(2)
             if target:
@@ -161,19 +161,19 @@ def _markdown_link_targets(text: str) -> list[tuple[int, str]]:
 
 
 def check_links() -> Findings:
+    """Check actual Markdown destinations, not filenames mentioned as code."""
     findings = Findings("links")
-    pattern = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|toml|mca|json|yml))`")
-    for path in _markdown_files() + _python_files() + sorted((ROOT / "tests").glob("*.py")):
-        text = path.read_text(encoding="utf-8")
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            if path.name == "verify_repo.py":
+    for path in _markdown_files():
+        source = path.read_text(encoding="utf-8")
+        for line_number, target in _markdown_link_targets(source):
+            if target.startswith(("http://", "https://", "mailto:", "data:", "//", "#")):
                 continue
-            for target in pattern.findall(line):
-                if target.startswith(("http://", "https://")):
-                    continue
-                resolved = _resolve_reference(path, target)
-                if resolved is not None and not resolved.exists():
-                    findings.add(path, line_number, target, "link target does not exist")
+            local_target = target.split("#", 1)[0].split("?", 1)[0]
+            if not local_target:
+                continue
+            resolved = _resolve_reference(path, local_target)
+            if resolved is not None and not resolved.exists():
+                findings.add(path, line_number, target, "link target does not exist")
     return findings
 
 
