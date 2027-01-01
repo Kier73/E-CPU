@@ -6,6 +6,7 @@ truth table. This establishes a finite mathematical relation, not a claim that
 an unmeasured physical channel performs the same operation.
 """
 from __future__ import annotations
+
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -16,8 +17,10 @@ SCHEMA = "mailcpu.relational-scattering.v1"
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}\Z")
 _MAX_STATES = 256
 
+
 class RelationalRefused(ValueError):
     """A path or certificate violates its declared finite Ground."""
+
 
 def _canonical(value: object) -> bytes:
     """Mathematics: canonical JSON bytes stabilize relation evidence identity."""
@@ -27,9 +30,11 @@ def _canonical(value: object) -> bytes:
     except (TypeError, ValueError) as exc:
         raise RelationalRefused("noncanonical relation evidence") from exc
 
+
 def _digest(value: object) -> str:
     """Mathematics: hash a canonical representation into a semantic digest."""
     return sha256(_canonical(value)).hexdigest()
+
 
 @dataclass(frozen=True)
 class PathRelation:
@@ -38,6 +43,7 @@ class PathRelation:
     table: tuple[int, ...]
 
     def __post_init__(self) -> None:
+        """Mathematics: enforce totality and codomain membership on the finite Ground."""
         if type(self.relation_id) is not str or _ID.fullmatch(self.relation_id) is None:
             raise RelationalRefused("relation_id must be a bounded identifier")
         if type(self.table) is not tuple or not 2 <= len(self.table) <= _MAX_STATES:
@@ -53,12 +59,15 @@ class PathRelation:
 
     @property
     def reversible(self) -> bool:
+        """Mathematics: a finite endomap is invertible exactly when its table is bijective."""
         return len(set(self.table)) == self.size
 
     def apply(self, state: int) -> int:
+        """Mathematics: evaluate the declared finite transition at one state."""
         if type(state) is not int or not 0 <= state < self.size:
             raise RelationalRefused("input state lies outside its Ground")
         return self.table[state]
+
 
 @dataclass(frozen=True)
 class RelationalCertificate:
@@ -72,7 +81,6 @@ class RelationalCertificate:
 
     def __post_init__(self) -> None:
         """Mathematics: verify complete composite coverage and both digest bindings."""
-        """Mathematics: enforce totality and codomain membership on the finite Ground."""
         if type(self.ground_size) is not int or not 2 <= self.ground_size <= _MAX_STATES:
             raise RelationalRefused("invalid Ground size")
         if type(self.path_ids) is not tuple or not self.path_ids:
@@ -96,7 +104,6 @@ class RelationalCertificate:
     @property
     def reversible(self) -> bool:
         """Mathematics: test whether the composite finite map is a permutation."""
-        """Mathematics: a finite endomap is invertible exactly when its table is bijective."""
         return len(set(self.composite_table)) == self.ground_size
 
     @property
@@ -106,7 +113,6 @@ class RelationalCertificate:
 
     def apply(self, state: int) -> int:
         """Mathematics: evaluate the certified composite table."""
-        """Mathematics: evaluate the declared finite transition at one state."""
         if type(state) is not int or not 0 <= state < self.ground_size:
             raise RelationalRefused("input state lies outside Ground")
         return self.composite_table[state]
@@ -119,9 +125,9 @@ class RelationalCertificate:
             raise RelationalRefused("input state lies outside Ground")
         return self.composite_table.index(state)
 
+
 def compose_path(stages: Iterable[PathRelation]) -> RelationalCertificate:
-    """Mathematics: construct the ordered finite composite and its certificate."""
-    """Compose stages in listed order and exhaustively certify the result.
+    """Mathematics: construct the ordered finite composite and its certificate.
 
     Each stage receives the preceding stage's output. All stages must use the
     same finite Ground. Composition work is explicit: one table lookup per
@@ -140,16 +146,17 @@ def compose_path(stages: Iterable[PathRelation]) -> RelationalCertificate:
             state = stage.apply(state)
         table.append(state)
     composite = tuple(table)
-    stage_digests = tuple(_digest({"relation_id": s.relation_id, "table": list(s.table)}) for s in items)
+    stage_digests = tuple(_digest({"relation_id": s.relation_id,
+                                   "table": list(s.table)}) for s in items)
     ground = _digest({"schema": SCHEMA, "size": n, "table": list(composite)})
     evidence = _digest({"schema": SCHEMA, "path_ids": [s.relation_id for s in items],
                         "stage_digests": list(stage_digests), "ground_digest": ground})
     return RelationalCertificate(n, tuple(s.relation_id for s in items),
                                  composite, stage_digests, ground, evidence)
 
+
 def compare_realizers(left: RelationalCertificate, right: RelationalCertificate) -> bool:
     """Mathematics: compare induced maps while ignoring path-specific provenance."""
-    """True iff two independently evidenced paths realize the same exact map."""
     if not isinstance(left, RelationalCertificate) or not isinstance(right, RelationalCertificate):
         raise RelationalRefused("comparison requires relational certificates")
     return (left.ground_size == right.ground_size
@@ -158,8 +165,7 @@ def compare_realizers(left: RelationalCertificate, right: RelationalCertificate)
 
 
 def _mobius(n: int) -> int:
-    """Mathematics: compute the number-theoretic Mobius function exactly.""" 
-    """Exact number-theoretic Mobius function for positive integers."""
+    """Mathematics: compute the number-theoretic Mobius function exactly."""
     if type(n) is not int or n < 1:
         raise RelationalRefused("Mobius input must be a positive integer")
     primes = 0
@@ -171,8 +177,6 @@ def _mobius(n: int) -> int:
             primes += 1
             if value % p == 0:
                 return 0
-            while value % p == 0:
-                value //= p
         p += 1
     if value > 1:
         primes += 1
@@ -207,8 +211,7 @@ def functional_spectral_moments(
 
 
 def decode_cycle_profile(moments: tuple[int, ...]) -> tuple[int, ...]:
-    """Mathematics: invert fixed-point trace moments into directed cycle counts."""
-    """Mathematics: decode exact cycle counts from trace moments by Mobius inversion.
+    """Mathematics: invert fixed-point trace moments into directed cycle counts.
 
     Output position d-1 is the number of directed cycles of length d.
     This recovers cycle structure, not transient-tree structure or the
