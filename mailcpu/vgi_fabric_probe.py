@@ -290,12 +290,25 @@ class VGIFabricForwardedProbeObserver:
             or envelope.address.workload.logical_time != context.logical_time):
             raise VGIRecoveryError("source route changed the checkpoint query, host or authenticated peer")
         receipt = self.client.forward(envelope, self.directory)
-        if (not isinstance(receipt, ComputationalFabricHopReceipt)
-            or not receipt.succeeded or receipt.peer_id != self.source_peer_id
-            or receipt.next_peer_id is not None
-            or receipt.operation_digest != envelope.operation_digest
-            or receipt.envelope_digest != envelope.advance().digest):
-            raise VGIRecoveryError("fabric source did not return a correlated successful terminal receipt")
+        expected_envelope_digest = envelope.advance().digest
+        receipt_valid = (
+            isinstance(receipt, ComputationalFabricHopReceipt)
+            and receipt.succeeded
+            and receipt.peer_id == self.source_peer_id
+            and receipt.next_peer_id is None
+            and receipt.operation_digest == envelope.operation_digest
+            and receipt.envelope_digest == expected_envelope_digest
+        )
+        if not receipt_valid:
+            raise VGIRecoveryError(
+                "fabric source did not return a correlated successful terminal receipt: "
+                f"type={type(receipt).__name__}; "
+                f"succeeded={getattr(receipt, 'succeeded', None)!r}; "
+                f"peer={getattr(receipt, 'peer_id', None)!r}; "
+                f"next_peer={getattr(receipt, 'next_peer_id', None)!r}; "
+                f"operation_match={getattr(receipt, 'operation_digest', None) == envelope.operation_digest}; "
+                f"envelope_match={getattr(receipt, 'envelope_digest', None) == expected_envelope_digest}"
+            )
         terminal = receipt.terminal_execution
         if (not isinstance(terminal, Mapping) or terminal.get("accepted") is not True
             or terminal.get("executed") is not True):
