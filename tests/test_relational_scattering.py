@@ -64,10 +64,6 @@ class RelationalScatteringTests(unittest.TestCase):
         self.assertEqual(cert.composite_table, tuple(range(4)))
         self.assertEqual(len(cert.path_ids), 2)
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ExactSpectralDecoderTests(unittest.TestCase):
     def test_identity_spectrum_decodes_fixed_points(self):
         from mailcpu.relational_scattering import functional_spectral_moments, decode_cycle_profile
@@ -106,3 +102,7 @@ class ExactSpectralDecoderTests(unittest.TestCase):
         for moments in ((0, 1), (-1, 0), (True, 1), ()):
             with self.assertRaises(RelationalRefused):
                 decode_cycle_profile(moments)
+
+
+if __name__ == "__main__":
+    unittest.main()
