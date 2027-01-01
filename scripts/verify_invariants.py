@@ -286,9 +286,14 @@ def main(argv: list[str] | None = None) -> int:
 
     problems = verify(arguments.registry, include_docstrings=not arguments.allow_docstring_debt)
     if arguments.allow_docstring_debt:
-        docstring_count = sum(problem.rule == "missing docstring" for problem in verify(arguments.registry, include_docstrings=True))
-        if docstring_count:
-            print(f"WARNING: {docstring_count} existing docstring gaps remain; strict audit is still available without --allow-docstring-debt.")
+        docstring_problems = verify(arguments.registry, include_docstrings=True)
+        debt_counts: dict[str, int] = {}
+        for problem in docstring_problems:
+            if problem.rule in {"missing docstring", "missing governing mathematics annotation"}:
+                debt_counts[problem.rule] = debt_counts.get(problem.rule, 0) + 1
+        if debt_counts:
+            summary = ", ".join(f"{count} {rule}" for rule, count in sorted(debt_counts.items()))
+            print(f"WARNING: legacy documentation debt remains ({summary}); strict audit is available without --allow-docstring-debt.")
     for problem in problems:
         print(f"{problem.rule}: {problem.message}")
     if not arguments.quiet:

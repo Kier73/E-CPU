@@ -31,6 +31,9 @@ jobs:
           tests/test_receiver_only_process_recovery.py::test_receiver_restart_after_response_publish_before_request_ack
           'tests/test_federated_forwarding_process_recovery.py::test_terminal_peer_c_hard_process_kill_recovers_while_relay_b_survives[after_request_ack]'
 
+      - name: Report legacy documentation debt (advisory)
+        continue-on-error: true
+        run: python scripts/verify_repo.py --check docstrings
       - name: Run repository conformance checks
         run: python scripts/verify_repo.py --allow-docstring-debt
       - name: Run invariant registry

@@ -112,6 +112,10 @@ jobs:
         if: success() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
         run: python -m pytest -q -s tests/test_computational_fabric.py::test_persistent_vgi_session_transfers_through_fabric_and_replays_once
 
+      - name: Report legacy documentation debt (advisory)
+        continue-on-error: true
+        run: python scripts/verify_repo.py --check docstrings
+
       - name: Invariant registry
         if: always() && steps.install.conclusion == 'success' && steps.install_vgi.conclusion == 'success'
         run: python scripts/verify_invariants.py --allow-docstring-debt
