@@ -23,6 +23,7 @@ from mailcpu.byzantine_dag_fabric import (
     Kleene3,
     QuorumUnavailableError,
     WorkerFaultProfile,
+    WorkerEndpoint,
     analyze_peer_sheaf_quorum,
     build_sliced_filevisor_dag,
     compute_exact_slice_observables,
@@ -36,6 +37,33 @@ from mailcpu.byzantine_dag_fabric import (
 )
 from mailcpu.headless import HeadlessOS
 
+
+def test_rpc_timeout_contract_uses_exact_integer_milliseconds() -> None:
+    peers = (
+        WorkerEndpoint("peer-a", "worker", "http://127.0.0.1:19001"),
+        WorkerEndpoint("peer-b", "worker", "http://127.0.0.1:19002"),
+    )
+    coordinator = ByzantineDAGCoordinator(
+        bus_url="http://127.0.0.1:19000",
+        resource_id="timeout-contract-test",
+        pinned_etag='"test-etag"',
+        pinned_revision="revision-1",
+        total_bytes=1,
+        peers=peers,
+        rpc_timeout_milliseconds=250,
+    )
+    assert coordinator.rpc_timeout_seconds == pytest.approx(0.25)
+
+    with pytest.raises(ByzantineFabricError, match="integer from 50 through 10000"):
+        ByzantineDAGCoordinator(
+            bus_url="http://127.0.0.1:19000",
+            resource_id="timeout-contract-test",
+            pinned_etag='"test-etag"',
+            pinned_revision="revision-1",
+            total_bytes=1,
+            peers=peers,
+            rpc_timeout_milliseconds=250.0,
+        )
 
 def _deterministic_bytes(size: int, tag: bytes = b"ecpu-byz-test-v1") -> bytes:
     seed = hashlib.sha256(tag).digest()
