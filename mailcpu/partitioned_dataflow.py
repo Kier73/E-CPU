@@ -290,6 +290,7 @@ class BinaryFrontierReassignmentIntent:
         return self.replacement_partition.request.digest
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the exact reassignment intent for transport and verification."""
         return {
             "schema": "mailcpu.binary-frontier-reassignment-intent.v1",
             "previous_partition": self.previous_partition.to_dict(),
@@ -400,6 +401,7 @@ class BinaryFrontierPartitionReassignment:
         return canonical_value_digest(self.to_dict())
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the partition reassignment and its route evidence."""
         return {
             "schema": "mailcpu.binary-frontier-partition-reassignment.v1",
             "previous_partition": self.previous_partition.to_dict(),

@@ -145,6 +145,7 @@ class MonoidTransfer:
         raise MonoidAdmissionError(f"Unsupported monoid kind: {right.kind}")
 
     def apply(self, state: Sequence[int]) -> tuple[int, ...]:
+        """Apply this exact monoid transfer to an integer state vector."""
         if self.kind == "FSM":
             if len(state) != 1:
                 raise MonoidAdmissionError("FSM state must be a 1-tuple")
@@ -166,6 +167,7 @@ class MonoidTransfer:
         raise MonoidAdmissionError(f"Unsupported monoid kind: {self.kind}")
 
     def canonical_digest(self) -> str:
+        """Return the canonical digest of this monoid transfer."""
         payload = {
             "bias": list(self.bias),
             "fsm_table": list(self.fsm_table),
@@ -205,12 +207,14 @@ class MonoidPrefixSegmentTree:
         return MonoidTransfer.compose(right, left)
 
     def total_transfer(self) -> MonoidTransfer:
+        """Return the exact composition represented by the segment-tree root."""
         root = self.tree[1]
         if root is None:
             raise MonoidAdmissionError("Empty segment tree root")
         return root
 
     def update_leaf(self, leaf_idx: int, transfer: MonoidTransfer) -> int:
+        """Replace one leaf transfer and return the number of recomputed ancestors."""
         if leaf_idx < 0 or leaf_idx >= self.num_leaves:
             raise IndexError(f"Leaf index {leaf_idx} out of range [0, {self.num_leaves})")
         pos = self.size + leaf_idx
@@ -288,6 +292,7 @@ class IncrementalMonoidTape:
         return acc
 
     def evaluate(self, initial_state: Sequence[int]) -> tuple[int, ...]:
+        """Evaluate the complete tape from the supplied initial state."""
         return self.segtree.total_transfer().apply(initial_state)
 
     def edit_symbol(self, tape_index: int, new_symbol: int) -> int:
