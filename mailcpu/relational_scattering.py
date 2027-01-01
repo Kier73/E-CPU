@@ -20,6 +20,7 @@ class RelationalRefused(ValueError):
     """A path or certificate violates its declared finite Ground."""
 
 def _canonical(value: object) -> bytes:
+    """Mathematics: canonical JSON bytes stabilize relation evidence identity."""
     try:
         return json.dumps(value, sort_keys=True, separators=(",", ":"),
                           ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -27,6 +28,7 @@ def _canonical(value: object) -> bytes:
         raise RelationalRefused("noncanonical relation evidence") from exc
 
 def _digest(value: object) -> str:
+    """Mathematics: hash a canonical representation into a semantic digest."""
     return sha256(_canonical(value)).hexdigest()
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ class PathRelation:
 
     @property
     def size(self) -> int:
+        """Mathematics: return the cardinality of the declared finite Ground."""
         return len(self.table)
 
     @property
@@ -68,6 +71,8 @@ class RelationalCertificate:
     evidence_digest: str
 
     def __post_init__(self) -> None:
+        """Mathematics: verify complete composite coverage and both digest bindings."""
+        """Mathematics: enforce totality and codomain membership on the finite Ground."""
         if type(self.ground_size) is not int or not 2 <= self.ground_size <= _MAX_STATES:
             raise RelationalRefused("invalid Ground size")
         if type(self.path_ids) is not tuple or not self.path_ids:
@@ -90,18 +95,24 @@ class RelationalCertificate:
 
     @property
     def reversible(self) -> bool:
+        """Mathematics: test whether the composite finite map is a permutation."""
+        """Mathematics: a finite endomap is invertible exactly when its table is bijective."""
         return len(set(self.composite_table)) == self.ground_size
 
     @property
     def coverage(self) -> str:
+        """Mathematics: name the finite-domain coverage contract."""
         return "exhaustive_finite_domain"
 
     def apply(self, state: int) -> int:
+        """Mathematics: evaluate the certified composite table."""
+        """Mathematics: evaluate the declared finite transition at one state."""
         if type(state) is not int or not 0 <= state < self.ground_size:
             raise RelationalRefused("input state lies outside Ground")
         return self.composite_table[state]
 
     def inverse(self, state: int) -> int:
+        """Mathematics: invert the composite only when it is bijective."""
         if not self.reversible:
             raise RelationalRefused("composite relation is not bijective")
         if type(state) is not int or not 0 <= state < self.ground_size:
@@ -109,6 +120,7 @@ class RelationalCertificate:
         return self.composite_table.index(state)
 
 def compose_path(stages: Iterable[PathRelation]) -> RelationalCertificate:
+    """Mathematics: construct the ordered finite composite and its certificate."""
     """Compose stages in listed order and exhaustively certify the result.
 
     Each stage receives the preceding stage's output. All stages must use the
@@ -136,6 +148,7 @@ def compose_path(stages: Iterable[PathRelation]) -> RelationalCertificate:
                                  composite, stage_digests, ground, evidence)
 
 def compare_realizers(left: RelationalCertificate, right: RelationalCertificate) -> bool:
+    """Mathematics: compare induced maps while ignoring path-specific provenance."""
     """True iff two independently evidenced paths realize the same exact map."""
     if not isinstance(left, RelationalCertificate) or not isinstance(right, RelationalCertificate):
         raise RelationalRefused("comparison requires relational certificates")
@@ -145,6 +158,7 @@ def compare_realizers(left: RelationalCertificate, right: RelationalCertificate)
 
 
 def _mobius(n: int) -> int:
+    """Mathematics: compute the number-theoretic Mobius function exactly.""" 
     """Exact number-theoretic Mobius function for positive integers."""
     if type(n) is not int or n < 1:
         raise RelationalRefused("Mobius input must be a positive integer")
@@ -168,7 +182,7 @@ def _mobius(n: int) -> int:
 def functional_spectral_moments(
     relation: PathRelation, max_period: int | None = None
 ) -> tuple[int, ...]:
-    """Return exact traces of powers of the functional-graph adjacency matrix.
+    """Mathematics: return exact traces of powers of the functional-graph adjacency matrix.
 
     For A[i,j] = 1 exactly when relation(i) = j, trace(A^k) equals the
     number of Ground states fixed by the k-fold iterate. These are exact
@@ -193,7 +207,8 @@ def functional_spectral_moments(
 
 
 def decode_cycle_profile(moments: tuple[int, ...]) -> tuple[int, ...]:
-    """Decode exact cycle counts from trace moments by Mobius inversion.
+    """Mathematics: invert fixed-point trace moments into directed cycle counts."""
+    """Mathematics: decode exact cycle counts from trace moments by Mobius inversion.
 
     Output position d-1 is the number of directed cycles of length d.
     This recovers cycle structure, not transient-tree structure or the
