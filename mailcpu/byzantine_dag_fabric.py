@@ -142,8 +142,11 @@ def ensure_filevisor_importable() -> Path:
         pass
     here = Path(__file__).resolve()
     candidates = [
+        # GitHub Actions checks out peer repositories beneath github.workspace,
+        # which is the E-CPU repository root (here.parents[1]).
+        here.parents[1] / "FileVisor-main" / "src",
+        # Local sibling checkout: both repositories share the parent directory.
         here.parents[2] / "FileVisor-main" / "src",
-        here.parents[1].parent / "FileVisor-main" / "src",
     ]
     for cand in candidates:
         if (cand / "filevisor" / "range_bus.py").is_file():
