@@ -1,6 +1,7 @@
 """Tests for exact relational observation joins."""
 import unittest
 
+import mailcpu
 from mailcpu.relational_observation import (
     FiniteObservation,
     ObservationRefused,
@@ -12,6 +13,11 @@ from mailcpu.relational_observation import (
 
 
 class RelationalObservationTests(unittest.TestCase):
+    def test_public_package_exports_match_module_api(self):
+        self.assertIs(mailcpu.FiniteObservation, FiniteObservation)
+        self.assertIs(mailcpu.join_observations, join_observations)
+        self.assertIs(mailcpu.minimal_distinguishing_family, minimal_distinguishing_family)
+
     def test_two_incomplete_observers_jointly_identify_every_state(self):
         # Each observer sees only one bit; together the pair is a 2-bit address.
         a = FiniteObservation("observer-a", ("0", "0", "1", "1"))
