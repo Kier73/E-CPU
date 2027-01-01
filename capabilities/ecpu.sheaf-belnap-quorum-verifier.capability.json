@@ -23,33 +23,19 @@
   ],
   "identity": "ecpu.sheaf-belnap-quorum-verifier",
   "input_contract": {
-    "properties": {
-      "expected_anchor_vector": {
-        "type": "array"
-      },
-      "peer_vectors": {
-        "type": "object"
-      },
-      "quorum_size": {
-        "minimum": 1,
-        "type": "integer"
-      },
-      "refuted_peers": {
-        "type": "object"
-      },
-      "silent_peers": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
+    "schema": "vl.contract.v1",
+    "media_type": "application/json",
+    "required_fields": [
       "peer_vectors"
     ],
-    "schema": "vl.contract.v1",
-    "type": "object",
-    "media_type": "application/json"
+    "field_types": {
+      "expected_anchor_vector": "list",
+      "peer_vectors": "dict",
+      "quorum_size": "int",
+      "refuted_peers": "dict",
+      "silent_peers": "list"
+    },
+    "required_invariants": []
   },
   "intention": {
     "domain": "byzantine-sheaf-consensus",
@@ -71,89 +57,43 @@
     ]
   },
   "invariants": [
-    {
-      "description": "Sheaf-Belnap verification completed cleanly",
-      "field": "status",
-      "id": "inv.status_verified",
-      "op": "eq",
-      "value": "verified"
-    },
-    {
-      "description": "Diagnosis digest is a lowercase 64-hex SHA-256",
-      "field": "diagnosis_sha256",
-      "id": "inv.diagnosis_sha256",
-      "op": "sha256_hex"
-    },
+    "Lossless Belnap-Dunn separation: silent NEITHER peers are never conflated with Byzantine CONFLICT peers",
     "Zero-float exact Q augmented RREF on [delta^0 | I | c] with O(N_1) verified Fredholm 1-cocycle witnesses",
-    "Lossless Belnap-Dunn separation: silent NEITHER peers are never conflated with Byzantine CONFLICT peers"
+    "inv.diagnosis_sha256",
+    "inv.status_verified"
   ],
   "output_contract": {
-    "properties": {
-      "byzantine_peers": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "consistent_all_respondents": {
-        "type": "boolean"
-      },
-      "diagnosis": {
-        "type": "object"
-      },
-      "diagnosis_sha256": {
-        "max_length": 64,
-        "min_length": 64,
-        "type": "string"
-      },
-      "honest_quorum_peers": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "quorum_reached": {
-        "type": "boolean"
-      },
-      "schema": {
-        "enum": [
-          "mailcpu.sheaf-belnap-diagnosis.v1"
-        ],
-        "type": "string"
-      },
-      "silent_neither_peers": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "status": {
-        "enum": [
-          "verified"
-        ],
-        "type": "string"
-      }
-    },
-    "required": [
-      "schema",
-      "status",
-      "quorum_reached",
-      "consistent_all_respondents",
-      "honest_quorum_peers",
-      "byzantine_peers",
-      "silent_neither_peers",
-      "diagnosis_sha256",
-      "diagnosis"
-    ],
     "schema": "vl.contract.v1",
-    "type": "object",
-    "media_type": "application/json"
+    "media_type": "application/json",
+    "provided_fields": [
+      "byzantine_peers",
+      "consistent_all_respondents",
+      "diagnosis",
+      "diagnosis_sha256",
+      "honest_quorum_peers",
+      "quorum_reached",
+      "schema",
+      "silent_neither_peers",
+      "status"
+    ],
+    "field_types": {
+      "byzantine_peers": "list",
+      "consistent_all_respondents": "bool",
+      "diagnosis": "dict",
+      "diagnosis_sha256": "str",
+      "honest_quorum_peers": "list",
+      "quorum_reached": "bool",
+      "schema": "str",
+      "silent_neither_peers": "list",
+      "status": "str"
+    },
+    "guaranteed_invariants": []
   },
   "provenance": {
     "author": "Kier73 <kier73research@gmail.com>",
     "created_at": "2026-12-29T16:10:00Z",
     "digest_algorithm": "sha256",
-    "envelope_sha256": "b15d35a0d4e3fd699bd9a95e99d723e271418dd4b49428a0daba6684c1e68991",
+    "envelope_sha256": "4d72367e83cda4e7260c196555ef378791ec23f2856452e65e9768e2d2be56ba",
     "producer": "E-CPU"
   },
   "resource_requirements": {
