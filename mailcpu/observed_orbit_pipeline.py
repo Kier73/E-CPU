@@ -863,6 +863,17 @@ class ObservationGroundBuilder:
         if not isinstance(computational_ground, RepresentationRef):
             raise StateSpacePipelineError("computational_ground must be a RepresentationRef")
         _require_identifier(scheduler_id, "scheduler_id")
+        observed_scheduler_ids = {
+            frame.scheduler.scheduler_id
+            for sample in trace.samples
+            for frame in (sample.source_frame, sample.receiver_frame)
+            if frame is not None and frame.scheduler is not None
+        }
+        if observed_scheduler_ids and observed_scheduler_ids != {scheduler_id}:
+            raise StateSpacePipelineError(
+                f"declared scheduler id {scheduler_id!r} does not match observed scheduler ids "
+                f"{sorted(observed_scheduler_ids)!r}"
+            )
         if not isinstance(domain, str) or not domain.strip():
             raise StateSpacePipelineError("Ground domain must be non-empty text")
         extras = {} if context_extensions is None else dict(context_extensions)
@@ -1345,13 +1356,9 @@ class VerifiedGroundRealizer:
                 target_tick = plan.target_coordinate
                 if target_tick is None or target_tick < address.base_ground.coordinate:
                     raise StateSpacePipelineError("direct target precedes the pinned base Virtual Ground")
-                offset = target_tick - address.base_ground.coordinate
-                target_ref = replace(address.structural_memory, coordinate=offset)
-                target_address = replace(
-                    address,
-                    coordinate=SchedulerReading(address.coordinate.scheduler_id, target_tick),
-                    structural_memory=target_ref,
-                )
+                # Resolve through the address's observed scheduler map. The
+                # raw tick difference is only correct for unit-stride traces.
+                target_address = address.at_tick(target_tick)
                 result = self.navigator.locate(
                     target_address,
                     observer,
