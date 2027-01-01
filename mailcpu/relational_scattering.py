@@ -142,3 +142,87 @@ def compare_realizers(left: RelationalCertificate, right: RelationalCertificate)
     return (left.ground_size == right.ground_size
             and left.ground_digest == right.ground_digest
             and left.composite_table == right.composite_table)
+
+
+def _mobius(n: int) -> int:
+    """Exact number-theoretic Mobius function for positive integers."""
+    if type(n) is not int or n < 1:
+        raise RelationalRefused("Mobius input must be a positive integer")
+    primes = 0
+    p = 2
+    value = n
+    while p * p <= value:
+        if value % p == 0:
+            value //= p
+            primes += 1
+            if value % p == 0:
+                return 0
+            while value % p == 0:
+                value //= p
+        p += 1
+    if value > 1:
+        primes += 1
+    return -1 if primes % 2 else 1
+
+
+def functional_spectral_moments(
+    relation: PathRelation, max_period: int | None = None
+) -> tuple[int, ...]:
+    """Return exact traces of powers of the functional-graph adjacency matrix.
+
+    For A[i,j] = 1 exactly when relation(i) = j, trace(A^k) equals the
+    number of Ground states fixed by the k-fold iterate. These are exact
+    integer spectral power sums; no floating eigensolver is involved.
+    """
+    if not isinstance(relation, PathRelation):
+        raise RelationalRefused("spectral observation requires a PathRelation")
+    limit = relation.size if max_period is None else max_period
+    if type(limit) is not int or not 1 <= limit <= relation.size:
+        raise RelationalRefused("spectral horizon must lie in 1..Ground size")
+    moments = []
+    for k in range(1, limit + 1):
+        fixed = 0
+        for initial in range(relation.size):
+            state = initial
+            for _ in range(k):
+                state = relation.apply(state)
+            if state == initial:
+                fixed += 1
+        moments.append(fixed)
+    return tuple(moments)
+
+
+def decode_cycle_profile(moments: tuple[int, ...]) -> tuple[int, ...]:
+    """Decode exact cycle counts from trace moments by Mobius inversion.
+
+    Output position d-1 is the number of directed cycles of length d.
+    This recovers cycle structure, not transient-tree structure or the
+    complete transition table.
+    """
+    if type(moments) is not tuple or not moments:
+        raise RelationalRefused("spectral moments must be a nonempty tuple")
+    if any(type(v) is not int or v < 0 for v in moments):
+        raise RelationalRefused("spectral moments must be non-negative integers")
+    profile = []
+    horizon = len(moments)
+    for period in range(1, horizon + 1):
+        numerator = sum(
+            _mobius(period // divisor) * moments[divisor - 1]
+            for divisor in range(1, period + 1)
+            if period % divisor == 0
+        )
+        if numerator % period != 0:
+            raise RelationalRefused("moments do not decode to integral cycle counts")
+        count = numerator // period
+        if count < 0:
+            raise RelationalRefused("moments imply a negative cycle count")
+        profile.append(count)
+    for k, observed in enumerate(moments, start=1):
+        reconstructed = sum(
+            divisor * profile[divisor - 1]
+            for divisor in range(1, k + 1)
+            if k % divisor == 0
+        )
+        if reconstructed != observed:
+            raise RelationalRefused("cycle profile does not reconstruct moments")
+    return tuple(profile)
